@@ -1,0 +1,21 @@
+#!/sbin/openrc-run
+
+command="/usr/local/sulduz_xui/sulduz_xui"
+command_background=true
+pidfile="/run/sulduz_xui.pid"
+description="sulduz_xui Service"
+procname="sulduz_xui"
+depend() {
+    need net
+}
+start_pre(){
+    if [ "${XUI_ENABLE_FAIL2BAN+x}" ]; then
+        export XUI_ENABLE_FAIL2BAN
+    fi
+    cd /usr/local/sulduz_xui
+}
+reload() {
+  ebegin "Reloading ${RC_SVCNAME}"
+  kill -USR1 $(cat $pidfile)
+  eend $?
+}
