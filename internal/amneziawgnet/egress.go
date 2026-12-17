@@ -25,8 +25,10 @@ import (
 // first; generated amneziawg socks bridges dial whichever port it holds.
 const EgressBasePort = 64900
 
-// reservedLoopbackFloor is where the panel's own loopback listeners start (Xray API 62789, node
-// egress, TUIC and AmneziaWG relays); a fallback egress port must stay below it.
+// reservedLoopbackFloor is where the panel's own loopback listeners start (the
+// Xray API — 62790 here, and upstream's 62789 is kept free for a co-installed
+// 3X-UI panel — plus node egress, TUIC and AmneziaWG relays); a fallback egress
+// port must stay below it.
 const reservedLoopbackFloor = 62789
 
 // listenTCP opens a loopback listener; a test stands in for the OS through it.
