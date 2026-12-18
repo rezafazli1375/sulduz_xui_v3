@@ -29,6 +29,9 @@ func TestLoginCSRFRejectionLogsPeerIPNotForwardedHeader(t *testing.T) {
 	req := httptest.NewRequest(http.MethodPost, "/login", nil)
 	req.RemoteAddr = "198.51.100.9:40000"
 	req.Header.Set("X-Forwarded-For", "203.0.113.66")
+	// A browser context is what the guard applies to; the fork lets a header-less
+	// scripted client through (see TestLoginAcceptsScriptedClientWithoutToken).
+	req.Header.Set("Origin", "https://evil.example")
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, req)
 	if rec.Code != http.StatusForbidden {
@@ -44,6 +47,43 @@ func TestLoginCSRFRejectionLogsPeerIPNotForwardedHeader(t *testing.T) {
 	}
 	if !strings.Contains(line, "IP=198.51.100.9") || strings.Contains(line, "203.0.113.66") {
 		t.Fatalf("CSRF rejection log = %q, want the untrusted peer 198.51.100.9 and not the forwarded header", line)
+	}
+}
+
+// The operator's WizWiz bot posts username/password straight to /login with a bare curl
+// handle: no cookie jar, no Origin, no Sec-Fetch-*, no token. Upstream 3.12.0 answered
+// that with 403 before the handler ever ran, so the bot could not add a panel and the
+// owner had to roll the box back to 3.8.5. A request with no browser header must reach
+// the credential check — which still refuses wrong credentials.
+func TestLoginAcceptsScriptedClientWithoutToken(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	dbtest.InitDB(t, filepath.Join(t.TempDir(), "sulduz_xui.db"))
+	engine := gin.New()
+	engine.Use(sessions.Sessions(session.SessionCookieName, cookie.NewStore([]byte("login-scripted-test-secret"))))
+	engine.Use(func(c *gin.Context) {
+		c.Set("I18n", func(_ locale.I18nType, key string, _ ...string) string { return key })
+		c.Next()
+	})
+	NewIndexController(engine.Group("/"))
+
+	form := url.Values{"username": {""}, "password": {""}}
+	req := httptest.NewRequest(http.MethodPost, "/login", strings.NewReader(form.Encode()))
+	req.RemoteAddr = "198.51.100.11:40000"
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, req)
+
+	// 200 + the handler's own "username missing" message, not the middleware's 403.
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d; body=%s", rec.Code, http.StatusOK, rec.Body.String())
+	}
+	if !strings.Contains(rec.Body.String(), "pages.login.toasts.emptyUsername") {
+		t.Fatalf("login never reached the handler: %s", rec.Body.String())
+	}
+	for _, l := range logger.GetLogs(30, "WARNING") {
+		if strings.Contains(l, "CSRF validation failed") && strings.Contains(l, "IP=198.51.100.11") {
+			t.Fatalf("the scripted login was still CSRF-rejected: %s", l)
+		}
 	}
 }
 

@@ -60,6 +60,9 @@ func TestCSRFMiddlewareRejectsMissingTokenAndAcceptsValidToken(t *testing.T) {
 	for _, cookie := range cookies {
 		missingReq.AddCookie(cookie)
 	}
+	// A browser context: the panel SPA posts with a user-agent header attached, and a
+	// request showing one is exactly what the token guard exists for.
+	missingReq.Header.Set("Origin", "http://localhost:1302")
 	router.ServeHTTP(missingRec, missingReq)
 	if missingRec.Code != http.StatusForbidden {
 		t.Fatalf("missing token status = %d, want %d", missingRec.Code, http.StatusForbidden)
@@ -70,10 +73,77 @@ func TestCSRFMiddlewareRejectsMissingTokenAndAcceptsValidToken(t *testing.T) {
 	for _, cookie := range cookies {
 		validReq.AddCookie(cookie)
 	}
+	validReq.Header.Set("Origin", "http://localhost:1302")
 	validReq.Header.Set(session.CSRFHeaderName, token)
 	router.ServeHTTP(validRec, validReq)
 	if validRec.Code != http.StatusOK {
 		t.Fatalf("valid token status = %d, want %d", validRec.Code, http.StatusOK)
+	}
+}
+
+// Sulduz fork: the token guard is scoped to browser contexts. The operator's WizWiz bot
+// authenticates with the panel credentials through curl — no session cookie, no
+// Origin, no Sec-Fetch-* — and upstream 3.12.0 answered that with a bare 403, locking
+// the bot out of a panel 3.8.5 let it drive. A request showing no browser header has to
+// reach the handler.
+func TestCSRFMiddlewareAllowsScriptedRequestWithoutToken(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	router := gin.New()
+	store := cookie.NewStore([]byte("01234567890123456789012345678901"))
+	router.Use(sessions.Sessions(session.SessionCookieName, store))
+	router.POST("/submit", CSRFMiddleware(func(*gin.Context) string { return "" }), func(c *gin.Context) {
+		c.String(http.StatusOK, "ok")
+	})
+
+	bareReq := httptest.NewRequest(http.MethodPost, "/submit", strings.NewReader("username=admin&password=x"))
+	bareReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	bareRec := httptest.NewRecorder()
+	router.ServeHTTP(bareRec, bareReq)
+	if bareRec.Code != http.StatusOK {
+		t.Fatalf("bare script status = %d, want %d", bareRec.Code, http.StatusOK)
+	}
+
+	// The same client keeping a cookie jar after /login is still not a browser.
+	cookieReq := httptest.NewRequest(http.MethodPost, "/submit", nil)
+	cookieReq.AddCookie(&http.Cookie{Name: session.SessionCookieName, Value: "scripted-session"})
+	cookieRec := httptest.NewRecorder()
+	router.ServeHTTP(cookieRec, cookieReq)
+	if cookieRec.Code != http.StatusOK {
+		t.Fatalf("cookie-carrying script status = %d, want %d", cookieRec.Code, http.StatusOK)
+	}
+}
+
+// One user-agent header is enough to mark a request as browser-issued, so an attacker
+// page cannot escape the guard by choosing a header its own browser happens to omit.
+func TestCSRFMiddlewareRejectsBrowserContextWithoutToken(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	store := cookie.NewStore([]byte("01234567890123456789012345678901"))
+
+	for _, tc := range []struct {
+		name  string
+		setup func(*http.Request)
+	}{
+		{"origin", func(r *http.Request) { r.Header.Set("Origin", "https://evil.example") }},
+		{"referer", func(r *http.Request) { r.Header.Set("Referer", "https://evil.example/form") }},
+		{"sec-fetch-site", func(r *http.Request) { r.Header.Set("Sec-Fetch-Site", "cross-site") }},
+		{"sec-fetch-mode", func(r *http.Request) { r.Header.Set("Sec-Fetch-Mode", "navigate") }},
+		{"lowercase sec-fetch", func(r *http.Request) { r.Header["sec-fetch-dest"] = []string{"document"} }},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			router := gin.New()
+			router.Use(sessions.Sessions(session.SessionCookieName, store))
+			router.POST("/submit", CSRFMiddleware(func(*gin.Context) string { return "" }), func(c *gin.Context) {
+				c.String(http.StatusOK, "ok")
+			})
+			req := httptest.NewRequest(http.MethodPost, "/submit", nil)
+			req.AddCookie(&http.Cookie{Name: session.SessionCookieName, Value: "victim-session"})
+			tc.setup(req)
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			if rec.Code != http.StatusForbidden {
+				t.Fatalf("status = %d, want %d for a browser-shaped request without a token", rec.Code, http.StatusForbidden)
+			}
+		})
 	}
 }
 

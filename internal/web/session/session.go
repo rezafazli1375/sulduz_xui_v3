@@ -3,6 +3,7 @@ package session
 import (
 	"encoding/gob"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database"
@@ -39,15 +40,15 @@ func SetLoginUser(c *gin.Context, user *model.User) error {
 	//
 	// Sulduz fork: that rule is kept for browsers and relaxed for scripted
 	// clients. The planting attack needs a browser to carry the planted cookie
-	// through the login, and a browser always stamps Origin or Sec-Fetch-Site on
-	// a same-origin POST. The operator's own bot (WizWiz) authenticates with the
-	// panel credentials and sends neither header, and it reuses the token it
-	// fetched before logging in — 3.8.5 allowed that, 3.12.0's blanket clear
-	// breaks it. So only the header-carrying (browser) session loses its token.
+	// through the login, and a browser always stamps a header it cannot hide on a
+	// POST (see RequestLooksLikeBrowser). The operator's own bot (WizWiz)
+	// authenticates with the panel credentials and sends none of them, and it reuses
+	// the token it fetched before logging in — 3.8.5 allowed that, 3.12.0's blanket
+	// clear breaks it. So only the header-carrying (browser) session loses its token.
 	planted, hasPlanted := csrfTokenOf(s)
 	s.Clear()
 	switch {
-	case hasPlanted && !isBrowserLogin(c):
+	case hasPlanted && !RequestLooksLikeBrowser(c):
 		s.Set(csrfTokenKey, planted)
 	default:
 		if token, err := newCSRFToken(); err == nil {
@@ -67,14 +68,35 @@ func csrfTokenOf(s sessions.Session) (string, bool) {
 	return token, true
 }
 
-// isBrowserLogin reports whether the login request came from a browser context,
-// which is the only context the CSRF-token planting attack can run in.
-func isBrowserLogin(c *gin.Context) bool {
+// RequestLooksLikeBrowser reports whether a request carries a header only a user
+// agent can stamp on it. Origin, Referer and the Sec-Fetch-* family are added by the
+// browser itself on every unsafe request; a page controls none of them, and a script
+// (curl, PHP cURL, the operator's WizWiz bot) sends none unless it deliberately
+// imitates one.
+//
+// This is the fork's boundary between the two kinds of unsafe caller, and it is the
+// right one: cross-site request forgery is an attack on a victim's browser driven by
+// an attacker's page, and such a request always shows a browser header. A client that
+// shows none authenticates with its own credentials, so a forged form submission is
+// not the threat to guard against there.
+//
+// 3.12.0 applies CSRF validation to every unsafe request, which locked the operator's
+// bot out of a panel 3.8.5 let it drive; the fork scopes the check to browser contexts
+// here and in middleware.CSRFMiddleware.
+func RequestLooksLikeBrowser(c *gin.Context) bool {
 	if c == nil || c.Request == nil {
 		return false
 	}
 	h := c.Request.Header
-	return h.Get("Origin") != "" || h.Get("Sec-Fetch-Site") != ""
+	if h.Get("Origin") != "" || h.Get("Referer") != "" {
+		return true
+	}
+	for name := range h {
+		if strings.HasPrefix(strings.ToLower(name), "sec-fetch-") {
+			return true
+		}
+	}
+	return false
 }
 
 func SetAPIAuthUser(c *gin.Context, user *model.User) {

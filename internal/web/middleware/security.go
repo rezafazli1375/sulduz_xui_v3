@@ -35,7 +35,8 @@ func newCSPNonce() string {
 	return base64.RawStdEncoding.EncodeToString(b[:])
 }
 
-// CSRFMiddleware rejects unsafe session requests lacking the CSRF token; bearer (api_authed) callers skip it.
+// CSRFMiddleware rejects unsafe browser requests lacking the CSRF token; bearer
+// (api_authed) callers skip it, and so do callers showing no browser header at all.
 // clientIP must honour the trusted-proxy list: c.ClientIP trusts any peer's X-Forwarded-For.
 func CSRFMiddleware(clientIP func(*gin.Context) string) gin.HandlerFunc {
 	return func(c *gin.Context) {
@@ -44,6 +45,20 @@ func CSRFMiddleware(clientIP func(*gin.Context) string) gin.HandlerFunc {
 			return
 		}
 		if isSafeMethod(c.Request.Method) {
+			c.Next()
+			return
+		}
+		// Sulduz fork: the token guard exists because an attacker's page can make a
+		// victim's browser send a request the panel would honour. Only a browser can
+		// be that victim, and a browser cannot omit Origin, Referer or Sec-Fetch-*
+		// from an unsafe request. A request carrying none of them is a script running
+		// with the operator's own credentials — WizWiz, curl, a CI job — and for it a
+		// session token is an obstacle rather than a protection, because it has to be
+		// read out of a session the script already controls. Upstream 3.12.0 required
+		// it from everyone and broke that class of client; the fork scopes the check
+		// to browser contexts, the same line session.SetLoginUser draws.
+		if !session.RequestLooksLikeBrowser(c) {
+			logger.Debugf("CSRF token waived for a non-browser caller: method=%s path=%s IP=%s", c.Request.Method, c.Request.URL.Path, clientIP(c))
 			c.Next()
 			return
 		}

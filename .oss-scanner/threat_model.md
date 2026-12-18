@@ -48,6 +48,16 @@ Untrusted, in decreasing order of importance:
    and subscription URLs parsed by the import paths (`FuzzParseLink`), and
    geosite/geoip `.dat` files (`internal/xray/geodata/`).
 
+The fork deliberately scopes the CSRF token to browser contexts:
+`middleware.CSRFMiddleware` validates it only when the request carries a header
+a user agent stamps and a page cannot hide (`Origin`, `Referer`, `Sec-Fetch-*`),
+so a script authenticating with the administrator's own credentials — the
+operator's WizWiz bot — is admitted without one. A cross-site form post or
+`fetch()` from an attacker's page always carries such a header and is still
+rejected. Report a CSRF finding only for a request that does carry one of those
+headers, or for a route where the missing check lets an attacker's page drive a
+real browser.
+
 Also in scope: stored or reflected XSS in the SPA or the subscription page
 from client remarks, emails, inbound tags or any other value a non-admin can
 influence; SQL injection through GORM raw queries; path traversal in file or

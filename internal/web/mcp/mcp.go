@@ -57,7 +57,8 @@ func NewHandler(router http.Handler) http.Handler {
 		Stateless:    true,
 		JSONResponse: true,
 		// Panels commonly sit behind a loopback reverse proxy with a public Host;
-		// the endpoint needs a bearer token or a CSRF-checked session anyway.
+		// the endpoint needs a bearer token or an authenticated session (CSRF-checked
+		// whenever the caller shows a browser header) anyway.
 		DisableLocalhostProtection: true,
 	})
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

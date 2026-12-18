@@ -207,7 +207,7 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/login',
         summary:
-          'Authenticate with username + password and receive a session cookie. Required before any cookie-based API call.',
+          'Authenticate with username + password and receive a session cookie. Required before any cookie-based API call. The obj field returns the CSRF token that is valid for the new session, so a script can read it from the login response instead of fetching /csrf-token again.',
         params: [
           { name: 'username', in: 'body', type: 'string', desc: 'Panel admin username.' },
           { name: 'password', in: 'body', type: 'string', desc: 'Panel admin password.' },
@@ -220,7 +220,7 @@ export const sections: readonly Section[] = [
           },
         ],
         body: '{\n  "username": "admin",\n  "password": "admin",\n  "twoFactorCode": "123456"\n}',
-        response: '{\n  "success": true,\n  "msg": "Logged in successfully"\n}',
+        response: '{\n  "success": true,\n  "msg": "Logged in successfully",\n  "obj": "csrf-token-string"\n}',
         errorResponse: '{\n  "success": false,\n  "msg": "Wrong username or password"\n}',
       },
       {
@@ -233,7 +233,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/csrf-token',
         summary:
-          'Mint a CSRF token for the current session. The SPA replays it in the X-CSRF-Token header on unsafe requests. Bearer-token callers can skip this — the middleware short-circuits CSRF for authenticated API requests.',
+          'Mint a CSRF token for the current session. The SPA replays it in the X-CSRF-Token header on unsafe requests. Bearer-token callers can skip this — the middleware short-circuits CSRF for authenticated API requests. Sulduz XUI enforces the token on browser contexts only: a cookie-based script that sends no Origin, Referer or Sec-Fetch-* header is not asked for one.',
         response: '{\n  "success": true,\n  "obj": "csrf-token-string"\n}',
       },
       {

@@ -75,8 +75,12 @@ func (b bearer) RoundTrip(r *http.Request) (*http.Response, error) {
 
 type csrfHeader struct{ token string }
 
+// RoundTrip models a browser session: the fork waives the token for callers that show
+// no user-agent header, so this transport has to stamp one for the CSRF assertions in
+// TestMCPEndpointUsesPanelAuth to describe a browser rather than a script.
 func (c csrfHeader) RoundTrip(r *http.Request) (*http.Response, error) {
 	r = r.Clone(r.Context())
+	r.Header.Set("Origin", "http://127.0.0.1:1302")
 	if c.token != "" {
 		r.Header.Set(session.CSRFHeaderName, c.token)
 	}
@@ -163,6 +167,7 @@ func TestMCPEndpointUsesPanelAuth(t *testing.T) {
 		login := url.Values{"username": {"mcpuser"}, "password": {"mcp-pass-123"}}
 		req, _ := http.NewRequest(http.MethodPost, base+"/login", strings.NewReader(login.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Header.Set("Origin", "http://127.0.0.1:1302")
 		req.Header.Set(session.CSRFHeaderName, fetchCSRFToken(t, hc, base))
 		resp, err := hc.Do(req)
 		if err != nil {

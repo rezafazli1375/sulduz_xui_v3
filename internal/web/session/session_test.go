@@ -102,6 +102,47 @@ func TestSetLoginUserKeepsThePreLoginCSRFTokenForScriptedClients(t *testing.T) {
 	}
 }
 
+// RequestLooksLikeBrowser is the single predicate the CSRF scope rests on, so every
+// header a user agent can stamp must count as a browser context — and nothing a bare
+// curl run produces may.
+func TestRequestLooksLikeBrowser(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	for _, tc := range []struct {
+		name    string
+		headers map[string]string
+		raw     [][2]string
+		want    bool
+	}{
+		{name: "bare request"},
+		{name: "content type only", headers: map[string]string{"Content-Type": "application/x-www-form-urlencoded"}},
+		{name: "user agent only", headers: map[string]string{"User-Agent": "curl/8.5.0"}},
+		{name: "origin", headers: map[string]string{"Origin": "https://panel.example.com"}, want: true},
+		{name: "referer", headers: map[string]string{"Referer": "https://panel.example.com/login"}, want: true},
+		{name: "sec-fetch-site", headers: map[string]string{"Sec-Fetch-Site": "same-origin"}, want: true},
+		{name: "sec-fetch-dest", headers: map[string]string{"Sec-Fetch-Dest": "empty"}, want: true},
+		{name: "non-canonical sec-fetch key", raw: [][2]string{{"sec-fetch-mode", "cors"}}, want: true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, _ := gin.CreateTestContext(httptest.NewRecorder())
+			c.Request = httptest.NewRequest(http.MethodPost, "/login", nil)
+			for k, v := range tc.headers {
+				c.Request.Header.Set(k, v)
+			}
+			for _, kv := range tc.raw {
+				c.Request.Header[kv[0]] = []string{kv[1]}
+			}
+			if got := RequestLooksLikeBrowser(c); got != tc.want {
+				t.Fatalf("RequestLooksLikeBrowser = %v, want %v", got, tc.want)
+			}
+		})
+	}
+
+	// A nil context must not panic: helpers call this on the way to an error path.
+	if RequestLooksLikeBrowser(nil) {
+		t.Fatal("nil context reported a browser")
+	}
+}
+
 // The login itself has to end with a token in the session even when the client
 // never fetched one, so the login response is never empty for a fresh session and
 // the token it carries validates on the next request.
