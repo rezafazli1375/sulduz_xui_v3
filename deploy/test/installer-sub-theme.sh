@@ -59,6 +59,7 @@ load_function_as subscription_theme_setting real_subscription_theme_setting
 
 # A template installer new enough to accept an explicit panel. Only the two
 # markers setup_subscription_theme probes for matter.
+# shellcheck disable=SC2016
 COMPATIBLE_INSTALLER='#!/usr/bin/env bash
 load_panel_environment() { export XUI_SOURCE_DB="${XUI_SOURCE_DB:-${XUI_DB_FOLDER:-/etc/x-ui}/x-ui.db}"; }
 PANEL_SERVICE="${THEME_PANEL_SERVICE:-x-ui.service}"'
@@ -183,7 +184,7 @@ expect_no_output() { ! grep -qF -- "$1" "$CASE_DIR/output"; }
 # Nothing was run against the panel, and no downloaded script was left behind.
 expect_refused() {
     [[ ! -f "$CASE_DIR/args" ]] || return 1
-    ! grep -q '^installer$' "$CASE_DIR/events"
+    grep -q '^installer$' "$CASE_DIR/events" && return 1
     [[ -z "$(ls -A "$CASE_DIR/tmp")" ]]
 }
 
@@ -297,6 +298,9 @@ postgres_happy_path() {
 
 custom_source() {
     new_case
+    # setup_subscription_theme is eval'd out of install.sh, so the linter cannot
+    # see that the extracted function is the one reading these knobs.
+    # shellcheck disable=SC2034
     SULDUZ_SUB_THEME_REPO=example/other-template SULDUZ_SUB_THEME_REF=v1.2.3
     run_theme
     expect_attached
@@ -316,6 +320,7 @@ already_serves_other_panel() {
 
 takeover_moves_it() {
     new_case
+    # shellcheck disable=SC2034
     SULDUZ_SUB_THEME=takeover
     printf '%s\n' x-ui.service > "$CASE_DIR/config/panel_service"
     run_theme
@@ -378,6 +383,8 @@ panel_service_wins_over_record() {
 
 old_template_is_refused() {
     new_case
+    # Literal installer text: the ${} inside must not expand here.
+    # shellcheck disable=SC2016
     DOWNLOAD='#!/usr/bin/env bash
 export XUI_SOURCE_DB="${XUI_DB_FOLDER:-/etc/x-ui}/x-ui.db"'
     run_theme
@@ -468,6 +475,8 @@ bash() {
 
 installer_runs_without_restarting_the_panel() {
     new_case
+    # The seam reads this global, and it is eval'd out of install.sh.
+    # shellcheck disable=SC2034
     panel_unit=sulduz_xui.service
     real_run_subscription_theme_installer "$CASE_DIR/theme-install.sh" > "$CASE_DIR/seam" 2>&1
     [[ $(sed -n '1p' "$CASE_DIR/bash-args") == "$CASE_DIR/theme-install.sh" ]] || return 1
