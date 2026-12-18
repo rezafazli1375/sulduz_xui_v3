@@ -34,10 +34,13 @@ func TestAssetsServedFromSharedGzipCopy(t *testing.T) {
 		t.Fatal(err)
 	}
 	engine := newTestEngine(t)
+	// The bundles live under the panel's mount prefix, exactly as the served HTML
+	// requests them.
+	mount := panelMount(t)
 
 	get := func(acceptEncoding string) *http.Response {
 		t.Helper()
-		req := httptest.NewRequest(http.MethodGet, "/assets/"+name, nil)
+		req := httptest.NewRequest(http.MethodGet, mount+"/assets/"+name, nil)
 		req.Header.Set("Accept-Encoding", acceptEncoding)
 		w := httptest.NewRecorder()
 		engine.ServeHTTP(w, req)
@@ -78,7 +81,7 @@ func TestAssetsServedFromSharedGzipCopy(t *testing.T) {
 func TestAssetsDirectoryIsNotFound(t *testing.T) {
 	engine := newTestEngine(t)
 	for _, encoding := range []string{"", "gzip"} {
-		req := httptest.NewRequest(http.MethodGet, "/assets/", nil)
+		req := httptest.NewRequest(http.MethodGet, panelMount(t)+"/assets/", nil)
 		req.Header.Set("Accept-Encoding", encoding)
 		w := httptest.NewRecorder()
 		engine.ServeHTTP(w, req)

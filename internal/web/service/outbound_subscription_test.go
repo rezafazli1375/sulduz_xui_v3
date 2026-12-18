@@ -497,7 +497,10 @@ func TestOutboundSubscriptionRefreshDropsLinksIntoXrayListeners(t *testing.T) {
 	const uuid = "00000000-0000-4000-8000-000000000000"
 	srv := url.QueryEscape(`{"downloadSettings":{"address":"8.8.8.8","port":443,"network":"xhttp","sockopt":{"addressPortStrategy":"SrvPortAndAddress"}}}`)
 	subID := serveOutboundSubscription(t, "p-", func(int) string {
-		return "vless://" + uuid + "@127.0.0.1:62789?security=tls&type=tcp#Api\n" +
+		// reservedAPIPort, not upstream's 62789: the guard refuses the port this
+		// panel's own core API really listens on, and the fork moved it to 62790 so
+		// a co-installed 3X-UI keeps 62789.
+		return "vless://" + uuid + "@127.0.0.1:" + strconv.Itoa(reservedAPIPort()) + "?security=tls&type=tcp#Api\n" +
 			"vless://" + uuid + "@8.8.8.8:443?security=tls&type=tcp#B\n" +
 			"vless://" + uuid + "@8.8.8.8:443?security=tls&type=xhttp&extra=" + srv + "#Srv"
 	})

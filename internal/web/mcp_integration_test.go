@@ -113,7 +113,7 @@ func connectMCP(t *testing.T, endpoint, token string) (*sdk.ClientSession, error
 // serves it only after the operator has turned it on.
 func TestMCPEndpointIsHiddenUntilEnabled(t *testing.T) {
 	srv := newMCPTestServer(t)
-	endpoint := srv.URL + "/panel/api/mcp"
+	endpoint := srv.URL + panelMount(t) + "/panel/api/mcp"
 	token := createToken(t, "admin", model.ApiScopeAdmin)
 
 	if err := database.GetDB().Where("key = ?", "mcpEnable").Delete(&model.Setting{}).Error; err != nil {
@@ -133,7 +133,8 @@ func TestMCPEndpointIsHiddenUntilEnabled(t *testing.T) {
 
 func TestMCPEndpointUsesPanelAuth(t *testing.T) {
 	srv := newMCPTestServer(t)
-	endpoint := srv.URL + "/panel/api/mcp"
+	base := srv.URL + panelMount(t)
+	endpoint := base + "/panel/api/mcp"
 
 	t.Run("anonymous request is hidden", func(t *testing.T) {
 		resp, err := http.Post(endpoint, "application/json", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/list"}`))
@@ -160,15 +161,15 @@ func TestMCPEndpointUsesPanelAuth(t *testing.T) {
 		jar, _ := cookiejar.New(nil)
 		hc := &http.Client{Jar: jar}
 		login := url.Values{"username": {"mcpuser"}, "password": {"mcp-pass-123"}}
-		req, _ := http.NewRequest(http.MethodPost, srv.URL+"/login", strings.NewReader(login.Encode()))
+		req, _ := http.NewRequest(http.MethodPost, base+"/login", strings.NewReader(login.Encode()))
 		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		req.Header.Set(session.CSRFHeaderName, fetchCSRFToken(t, hc, srv.URL))
+		req.Header.Set(session.CSRFHeaderName, fetchCSRFToken(t, hc, base))
 		resp, err := hc.Do(req)
 		if err != nil {
 			t.Fatal(err)
 		}
 		_ = resp.Body.Close()
-		csrf := fetchCSRFToken(t, hc, srv.URL)
+		csrf := fetchCSRFToken(t, hc, base)
 
 		connect := func(token string) (*sdk.ClientSession, error) {
 			client := sdk.NewClient(&sdk.Implementation{Name: "test", Version: "0"}, nil)

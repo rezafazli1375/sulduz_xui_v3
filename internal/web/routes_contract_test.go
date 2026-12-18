@@ -67,9 +67,14 @@ func newTestEngine(t *testing.T) *gin.Engine {
 func registeredContractRoutes(t *testing.T) map[string]bool {
 	t.Helper()
 	engine := newTestEngine(t)
+	// endpoints.ts records paths relative to the panel base path — the frontend
+	// prepends it at request time — so compare the router against it with the
+	// fork's mount prefix removed. See panelMount for why that prefix is not "/"
+	// on this fork.
+	mount := panelMount(t)
 	routes := make(map[string]bool)
 	for _, r := range engine.Routes() {
-		routes[r.Method+" "+r.Path] = true
+		routes[r.Method+" "+strings.TrimPrefix(r.Path, mount)] = true
 	}
 	if len(routes) == 0 {
 		t.Fatal("no routes registered; router construction is broken")

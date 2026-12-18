@@ -97,9 +97,12 @@ func (n *nodeUnderContract) masterWithToken(t *testing.T, scope string) *runtime
 	}
 	u, _ := url.Parse(n.srv.URL)
 	port, _ := strconv.Atoi(u.Port())
+	// The node is served by the fork's own router, so the master has to dial the
+	// base path that router is mounted on — the same field the operator fills in
+	// when adding a Sulduz node to a panel.
 	return runtime.NewRemote(&model.Node{
 		Id: 1, Name: "contract-node", Scheme: "http", Address: u.Hostname(), Port: port,
-		BasePath: "/", ApiToken: token, Enable: true, AllowPrivateAddress: true,
+		BasePath: panelMount(t) + "/", ApiToken: token, Enable: true, AllowPrivateAddress: true,
 	}, nil)
 }
 
@@ -336,7 +339,7 @@ func TestMasterNodeContract(t *testing.T) {
 							return fmt.Errorf("node-sync restart should return HTTP 403: %w", err)
 						}
 						refused := node.takeRefused()
-						if len(refused) != 1 || refused[0] != "POST /panel/api/setting/restartPanel -> 403" {
+						if len(refused) != 1 || refused[0] != "POST "+panelMount(t)+"/panel/api/setting/restartPanel -> 403" {
 							return fmt.Errorf("refused requests = %v", refused)
 						}
 						return nil
