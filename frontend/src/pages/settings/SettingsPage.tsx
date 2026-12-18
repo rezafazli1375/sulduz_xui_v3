@@ -124,11 +124,14 @@ export default function SettingsPage() {
     if (window.location.protocol !== 'https:') {
       out.push(t('pages.settings.warnHttp'));
     }
-    if (allSetting.webPort === 2053) {
+    // Sulduz XUI factory values: a panel still on either is reachable at an address
+    // every visitor of the public repository can read. Upstream keyed its base-path nag
+    // on a shallow URL (no prefix at all); the fork always mounts /sulduzxui/, so the
+    // setting is compared against its own factory value instead.
+    if (allSetting.webPort === 1302) {
       out.push(t('pages.settings.warnDefaultPort'));
     }
-    const segs = window.location.pathname.split('/').length < 4;
-    if (segs && allSetting.webBasePath === '/') {
+    if (allSetting.webBasePath === '/sulduzxui/') {
       out.push(t('pages.settings.warnDefaultBasePath'));
     }
     if (allSetting.subEnable) {

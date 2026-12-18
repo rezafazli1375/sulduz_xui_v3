@@ -9,10 +9,12 @@ import type {
 export class AllSetting {
   webListen = '';
   webDomain = '';
-  webPort = 2053;
+  // Sulduz XUI factory values (internal/web/service/setting.go defaultValueMap):
+  // the fork ships a fixed panel address so it can share a host with 3X-UI.
+  webPort = 1302;
   webCertFile = '';
   webKeyFile = '';
-  webBasePath = '/';
+  webBasePath = '/sulduzxui/';
   sessionMaxAge = 360;
   publicIpRefreshMinutes = 5;
   publicIpv6Detect = true;

@@ -39,9 +39,25 @@ describe('factory defaults contract', () => {
   });
 
   it('parses a plausible slice of the Go map', () => {
-    expect(goDefaults.webPort).toBe('2053');
+    // The fork's own panel address, kept clear of the co-installed 3X-UI defaults.
+    expect(goDefaults.webPort).toBe('1302');
     expect(goDefaults.subPort).toBe('2096');
     expect(sharedKeys.length).toBeGreaterThan(20);
+  });
+
+  // webBasePath is the one factory value the literal scan cannot see — setting.go wraps
+  // it in normalizeBasePath(getEnv(...)) — and the one the SPA has to mirror by hand,
+  // because the restart probe and the "still on the factory address" nag read it.
+  it('keeps the mount prefix the SPA mirrors in step with the Go default', () => {
+    const source = readFileSync(
+      resolve(process.cwd(), '..', 'internal', 'web', 'service', 'setting.go'),
+      'utf8',
+    );
+    const goBasePath = source.match(
+      /"webBasePath":\s*normalizeBasePath\(getEnv\("[A-Z0-9_]+",\s*"([^"]+)"\)\)/,
+    )?.[1];
+    expect(goBasePath).toBeTruthy();
+    expect(frontend.webBasePath).toBe(goBasePath);
   });
 
   it.each(sharedKeys)('frontend default for %s matches the shipped default', (key) => {
