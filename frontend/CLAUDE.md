@@ -63,7 +63,7 @@ Only standalone bundles (login/subpage) need a new `.html` + `src/entries/*` +
 `rollupOptions.input` (in `vite.config.js`) + a Go controller route.
 
 ## Commands
-- `npm run dev` (HMR on :5173, proxies to the Go panel on :2053 — start Go first).
+- `npm run dev` (HMR on :5173, proxies to the Go panel on :1302 — start Go first).
 - `npm run typecheck` / `npm run lint` / `npm run test` / `npm run build`.
 - `npm run gen` = `gen:zod` (Go → `src/generated/`) + `gen:api`
   (`build-openapi.mjs` → `public/openapi.json`).

@@ -17,7 +17,7 @@ database and set file paths, so admin-to-root is by design and out of scope.
 
 Untrusted, in decreasing order of importance:
 
-1. **Unauthenticated network attacker** reaching the panel port (default 2053)
+1. **Unauthenticated network attacker** reaching the panel port (default 1302)
    or the subscription port. Login (`POST /login`, 2FA, LDAP), CSRF/session
    handling (`internal/web/session/`), the login rate limiter
    (`controller/login_limiter.go`), the `checkAPIAuth` gate in

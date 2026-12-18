@@ -19,7 +19,7 @@ npm run dev
 ```
 
 Vite serves on `http://localhost:5173/`. API calls and `/panel/*`
-routes proxy to the Go panel at `http://localhost:2053/`, so start
+routes proxy to the Go panel at `http://localhost:1302/`, so start
 the Go panel first (`go run main.go`) and then Vite. The proxy
 auto-rewrites `/panel`, `/panel/settings`, `/panel/inbounds`,
 `/panel/xray` to the matching Vite-served HTML, so the sidebar's

@@ -56,6 +56,10 @@ Beyond the rename, three upstream behaviours were changed:
   login response returns the authoritative token, so bots and CI scripts can authenticate against the panel. Browser
   protections (Origin / Sec-Fetch-Site checks) are unchanged.
 - **Deterministic first run** — fixed port, fixed base path, `admin` / `admin`, no certificate prompt.
+- **The loopback isolation survives a restore.** `xrayTemplateConfig` is data: a backup from a 3X-UI panel — or from
+  Sulduz 2.9.4-sx, which predates the port move — carries `62789`/`11111` back in. On boot and after every import the
+  panel moves those two listeners to `62790`/`11112` again, and only while they still hold upstream's factory values, so
+  a port chosen deliberately is never touched.
 
 Documentation links inside the panel and in the badges below still point at
 [docs.sanaei.dev](https://docs.sanaei.dev), the upstream 3X-UI site — this fork keeps its docs in
@@ -226,7 +230,7 @@ docker run -d --cap-add=NET_ADMIN --cap-add=NET_RAW ... ghcr.io/rezafazli1375/su
 | `XUI_DB_FOLDER` | Directory for the SQLite database file | `/etc/sulduz_xui` |
 | `XUI_DB_MAX_OPEN_CONNS` | Maximum open connections (PostgreSQL pool) | — |
 | `XUI_DB_MAX_IDLE_CONNS` | Maximum idle connections (PostgreSQL pool) | — |
-| `XUI_INIT_WEB_BASE_PATH` | The initial URI path for the web panel | `/` |
+| `XUI_INIT_WEB_BASE_PATH` | The initial URI path for the web panel | `/sulduzxui/` |
 | `XUI_ENABLE_FAIL2BAN` | Enable Fail2ban-based IP-limit enforcement | `true` |
 | `XUI_LOG_LEVEL` | Log verbosity (`debug`, `info`, `warning`, `error`) | `info` |
 | `XUI_DEBUG` | Enable debug mode | `false` |

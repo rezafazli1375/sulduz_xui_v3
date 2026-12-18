@@ -5,7 +5,7 @@ import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 const outDir = path.resolve(import.meta.dirname, '../internal/web/dist');
-const BACKEND_TARGET = 'http://localhost:2053';
+const BACKEND_TARGET = 'http://localhost:1302';
 
 function resolveDBPath() {
   const envFolder = process.env.XUI_DB_FOLDER;
@@ -290,7 +290,7 @@ export default defineConfig({
       '^/$': makeBackendProxy(BACKEND_TARGET),
       '^/[^/]+/$': makeBackendProxy(BACKEND_TARGET),
       '^/(?:[^/]+/)?ws$': {
-        target: 'ws://localhost:2053',
+        target: 'ws://localhost:1302',
         ws: true,
         changeOrigin: true,
         rewrite: rewriteToBackend,

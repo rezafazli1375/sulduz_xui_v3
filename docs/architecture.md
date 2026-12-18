@@ -37,7 +37,7 @@ Servers and processes, all launched from `main.go`:
 
 | Server / process | Package                           | Purpose                                                            | Default port      |
 | ---------------- | --------------------------------- | ------------------------------------------------------------------ | ----------------- |
-| **Panel**        | `internal/web`                    | Admin REST/WS API + serves the embedded SPA                        | 2053              |
+| **Panel**        | `internal/web`                    | Admin REST/WS API + serves the embedded SPA                        | 1302              |
 | **Subscription** | `internal/sub`                    | Public endpoint that hands out client configs (raw / JSON / Clash) | `subPort` setting |
 | **Xray-core**    | supervised via `internal/xray`    | The actual proxy engine; a child process, not Go code              | `inbounds[].port` |
 | **mtg-multi**    | supervised via `internal/mtproto` | MTProto proxy child process for MTProto inbounds (multi-secret)    | per inbound       |
@@ -261,7 +261,7 @@ node heartbeat every 5s, periodic traffic resets (hourly/daily/weekly/monthly). 
 │
 ├── frontend/                 # React SPA (built into internal/web/dist)
 │   ├── vite.config.js        # ⭐ Build config: outDir → ../internal/web/dist, dev on :5173
-│   │                         #   (strict) proxying to :2053, entries index/login/subpage.html
+│   │                         #   (strict) proxying to :1302, entries index/login/subpage.html
 │   ├── package.json          # scripts: dev / build / preview / lint / typecheck / test / gen
 │   └── src/
 │       ├── main.tsx / routes.tsx / queryClient.ts   # SPA entry, router, query client
@@ -604,7 +604,7 @@ go run main.go                      # run the panel locally (serves embedded dis
 
 ```bash
 npm install
-npm run dev          # Vite dev server on :5173; proxies API to Go backend on :2053 (run `go run main.go` too)
+npm run dev          # Vite dev server on :5173; proxies API to Go backend on :1302 (run `go run main.go` too)
 npm run typecheck    # tsc --noEmit
 npm run lint         # oxlint src
 npm run test         # vitest (incl. golden config-generation snapshots)
