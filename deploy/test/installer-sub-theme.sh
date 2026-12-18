@@ -394,7 +394,7 @@ export XUI_SOURCE_DB="${XUI_DB_FOLDER:-/etc/x-ui}/x-ui.db"'
     # The panel menu has no entry for the dashboard (it belongs to its own repo),
     # so a refusal has to print the exact command that names this panel.
     expect_output 'sudo THEME_PANEL_SERVICE=sulduz_xui.service XUI_SOURCE_DB='
-    expect_output "$CASE_DIR/db/sulduz_xui.db bash <(curl -fsSL https://raw.githubusercontent.com/rezafazli1375/sulduz-subscription-template/main/install.sh) --no-panel-restart"
+    expect_output "$CASE_DIR/db/sulduz_xui.db bash <(curl -fsSL https://raw.githubusercontent.com/rezafazli1375/sulduz-template/main/install.sh) --no-panel-restart"
 }
 
 download_failure() {
@@ -405,7 +405,7 @@ download_failure() {
     expect_output 'Failed to download'
     expect_output 'the panel keeps its current subscription template'
     expect_no_output 'is now the panel'
-    grep -qF -- 'curl https://raw.githubusercontent.com/rezafazli1375/sulduz-subscription-template/main/install.sh' \
+    grep -qF -- 'curl https://raw.githubusercontent.com/rezafazli1375/sulduz-template/main/install.sh' \
         "$CASE_DIR/events"
 }
 

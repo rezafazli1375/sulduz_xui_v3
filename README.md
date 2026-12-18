@@ -69,7 +69,7 @@ Beyond the rename, five upstream behaviours were changed:
   panel moves those two listeners to `62790`/`11112` again, and only while they still hold upstream's factory values, so
   a port chosen deliberately is never touched.
 - **`/sub/<uuid>` serves the Sulduz page.** Once the panel is configured and running, the installer attaches
-  [`sulduz-subscription-template`](https://github.com/rezafazli1375/sulduz-subscription-template) to *this* panel: it passes
+  [`sulduz-template`](https://github.com/rezafazli1375/sulduz-template) to *this* panel: it passes
   `XUI_SOURCE_DB=/etc/sulduz_xui/sulduz_xui.db` (or the panel's PostgreSQL DSN) and `THEME_PANEL_SERVICE=sulduz_xui.service`,
   so the dashboard can never fall back to the upstream defaults it shares this host with, and it always passes
   `--no-panel-restart` — `subThemeDir` is read on every subscription request, so the page changes over without dropping a

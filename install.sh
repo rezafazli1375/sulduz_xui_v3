@@ -1778,7 +1778,7 @@ subscription_theme_setting() {
 #    serving the stock page is a working panel.
 setup_subscription_theme() {
     local repo ref config current panel_unit theme_dir choice
-    repo="${SULDUZ_SUB_THEME_REPO:-rezafazli1375/sulduz-subscription-template}"
+    repo="${SULDUZ_SUB_THEME_REPO:-rezafazli1375/sulduz-template}"
     ref="${SULDUZ_SUB_THEME_REF:-main}"
     # The template installs one dashboard per host, under these fixed paths. They
     # are overridable only so deploy/test/installer-sub-theme.sh can run the
