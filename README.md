@@ -3,7 +3,7 @@
 **Sulduz XUI** is an isolated fork of [3X-UI](https://github.com/MHSanaei/3x-ui) v3.12.0 for the Sulduz fleet. Everything
 that could collide with an existing 3X-UI / x-ui installation was renamed, so both panels can run on the same server at the
 same time — separate binary, database, logs, systemd unit, control command and loopback ports. Panel versions are stamped
-`<upstream>-sx.<n>` (this one: `3.12.0-sx.1`, tag `v3.12.0-sx.1`).
+`<upstream>-sx.<n>` (this one: `3.12.0-sx.2`, tag `v3.12.0-sx.2`).
 
 The rest of this file is the upstream 3X-UI documentation; the fork differences are only the ones listed below.
 
@@ -21,10 +21,14 @@ No version argument is needed — the installer resolves the latest published re
 | Username / password | `admin` / `admin` |
 | TLS | none (plain HTTP — add it later from the menu) |
 | Subscription port | `2096` |
+| Subscription page | Sulduz template on `/sub/<uuid>`, history API on `2097/tcp` |
 
 Set `XUI_PANEL_PORT` if 1302 is taken; it is honoured strictly (an invalid or busy port aborts the install instead of
 silently picking another one). The installer also refuses to run when the target folder belongs to an upstream `x-ui`
 installation, so it can never overwrite the other panel.
+
+`SULDUZ_SUB_THEME=off` keeps the stock subscription page (see below), and `SULDUZ_SUB_THEME_REPO` / `SULDUZ_SUB_THEME_REF`
+point the attach at another template repository or branch.
 
 ## What is renamed
 
@@ -47,19 +51,38 @@ fail2ban bans — the jails are separate, but the ban state and the kernel setti
 
 ## Fork behaviour changes
 
-Beyond the rename, three upstream behaviours were changed:
+Beyond the rename, five upstream behaviours were changed:
 
 - **Reverse tunnels work again.** A fresh install ships a reverse-safe `freedom` egress template, and existing databases
   are repaired on startup, so `reverse` bindings are not blocked by a `finalRules` private-IP deny rule. The bundled and
   selectable Xray core is pinned to `26.4.25` for the same reason (newer cores evaluate `finalRules` on reverse egress).
-- **Scripted login works.** The login endpoint no longer destroys the CSRF token a headless client cannot re-read, and the
-  login response returns the authoritative token, so bots and CI scripts can authenticate against the panel. Browser
-  protections (Origin / Sec-Fetch-Site checks) are unchanged.
+- **Scripted clients work again.** 3X-UI 3.12.0 demands a CSRF token from every state-changing request, including
+  `POST /login`, so the WizWiz bot — a bare `curl` with a username and password — was answered with `403` and could not
+  add a panel. The fork scopes the token check to browser contexts: a request carrying a header only a user agent can
+  stamp (`Origin`, `Referer`, or any `Sec-Fetch-*`) still needs a valid token, while a headless client that authenticates
+  with the operator's own credentials is admitted, keeps its token across the login, and reads the authoritative token
+  from the login response. Nothing an attacker's page can do looks like the second case — a cross-site form post or
+  `fetch()` always carries those headers — so the protection against forged requests is intact.
 - **Deterministic first run** — fixed port, fixed base path, `admin` / `admin`, no certificate prompt.
 - **The loopback isolation survives a restore.** `xrayTemplateConfig` is data: a backup from a 3X-UI panel — or from
   Sulduz 2.9.4-sx, which predates the port move — carries `62789`/`11111` back in. On boot and after every import the
   panel moves those two listeners to `62790`/`11112` again, and only while they still hold upstream's factory values, so
   a port chosen deliberately is never touched.
+- **`/sub/<uuid>` serves the Sulduz page.** Once the panel is configured and running, the installer attaches
+  [`sulduz-subscription-template`](https://github.com/rezafazli1375/sulduz-subscription-template) to *this* panel: it passes
+  `XUI_SOURCE_DB=/etc/sulduz_xui/sulduz_xui.db` (or the panel's PostgreSQL DSN) and `THEME_PANEL_SERVICE=sulduz_xui.service`,
+  so the dashboard can never fall back to the upstream defaults it shares this host with, and it always passes
+  `--no-panel-restart` — `subThemeDir` is read on every subscription request, so the page changes over without dropping a
+  single tunnel. Linking the database to a second name (`<db-folder>/x-ui.db`) would be simpler but is never done: SQLite
+  derives the `-wal` and `-shm` names from the path string it was handed, so one file opened under two names gets two
+  independent write-ahead logs. `SULDUZ_SUB_THEME=off` skips the whole step and `takeover` moves a dashboard that already
+  serves another panel on this host; everything in between — no systemd, a missing tool, an unreachable download, an
+  installer too old to be told which panel it manages — only warns, because a panel serving the stock page is a working
+  panel. The page's history API keeps its own port (`2097/tcp` by default), so it never collides with the panel's `2096`.
+
+  Two things a panel install does not change: the template's files live under `/opt/3x-ui-subscription-dashboard` and stay
+  owned by its own installer (`/usr/local/bin/theme`), and the attach is repeatable — every message that reports it did not
+  happen prints the exact `sudo THEME_PANEL_SERVICE=sulduz_xui.service XUI_SOURCE_DB=… bash <(curl -fsSL …)` command to run.
 
 Documentation links inside the panel and in the badges below still point at
 [docs.sanaei.dev](https://docs.sanaei.dev), the upstream 3X-UI site — this fork keeps its docs in
