@@ -1729,6 +1729,240 @@ _install_xui_service_unit() {
     return 0
 }
 
+# run_subscription_theme_installer is the single place the panel installer reaches
+# the subscription template's own installer. It is a function so
+# deploy/test/installer-sub-theme.sh can replace it and exercise the decisions
+# around it -- which panel gets named, when the run is refused, what gets
+# reported -- without touching /opt, systemd or the network.
+run_subscription_theme_installer() {
+    local script="$1"
+    echo -e "${green}Installing the Sulduz subscription page for ${panel_unit:-sulduz_xui.service}...${plain}"
+    bash "$script" --no-panel-restart
+}
+
+# subscription_theme_setting prints one panel setting exactly as the panel itself
+# would read it, through the template's own settings helper. Same test seam as
+# run_subscription_theme_installer.
+subscription_theme_setting() {
+    python3 "${SULDUZ_SUB_THEME_CURRENT:-/opt/3x-ui-subscription-dashboard/current}/tools/panel_settings.py" get "$1"
+}
+
+# setup_subscription_theme replaces the stock subscription page with the Sulduz
+# subscription template, so a customer opening /sub/<uuid> gets the same branded
+# page with the seven-day usage chart that the rest of the fleet serves. The
+# template is not vendored into the panel binary: it ships a history reporter and
+# a settings-sync timer of its own, and its files change far more often than the
+# panel does, so its installer owns them and this script only attaches them.
+#
+# Three rules shape the call.
+#
+# 1. It has to name this panel. The template's own defaults are
+#    /etc/x-ui/x-ui.db and x-ui.service, and this fork is built to run beside an
+#    upstream 3X-UI install rather than instead of it, so letting those be
+#    discovered would attach the page -- and every restart -- to the other panel.
+#    XUI_SOURCE_DB and THEME_PANEL_SERVICE are passed explicitly instead. Making
+#    the panel's database reachable as <db-folder>/x-ui.db through a symlink or a
+#    hard link is not an alternative, and the reason is SQLite's own: it derives
+#    the -wal and -shm names from the path string it was handed, so one file
+#    opened under two names gets two independent write-ahead logs. Reads then
+#    return whatever that name last checkpointed, and a write through either side
+#    can damage the database.
+#
+# 2. It must not interrupt anything. subThemeDir is read from the database on
+#    every subscription request (internal/web/service/setting.go getSetting and
+#    internal/sub/controller.go loadSubTemplate, which re-parses on mtime), so the
+#    page changes over without a restart and no tunnel drops: --no-panel-restart
+#    is always passed.
+#
+# 3. It must not fail the panel. Every path out of here is a warning. A panel
+#    serving the stock page is a working panel.
+setup_subscription_theme() {
+    local repo ref config current panel_unit theme_dir choice
+    repo="${SULDUZ_SUB_THEME_REPO:-rezafazli1375/sulduz-subscription-template}"
+    ref="${SULDUZ_SUB_THEME_REF:-main}"
+    # The template installs one dashboard per host, under these fixed paths. They
+    # are overridable only so deploy/test/installer-sub-theme.sh can run the
+    # decisions below against a scratch directory; leave them alone on a real host.
+    config="${SULDUZ_SUB_THEME_CONFIG_DIR:-/etc/3x-ui-subscription-dashboard}"
+    current="${SULDUZ_SUB_THEME_CURRENT:-/opt/3x-ui-subscription-dashboard/current}"
+    panel_unit="sulduz_xui.service"
+    theme_dir="${current}/theme/"
+
+    # The knob is typed by hand, so accept OFF / TAKEOVER as well as the lowercase
+    # spellings the messages print.
+    choice="${SULDUZ_SUB_THEME:-on}"
+    choice="${choice,,}"
+    case "$choice" in
+        off | 0 | false | no | skip)
+            echo -e "${yellow}SULDUZ_SUB_THEME=${SULDUZ_SUB_THEME}: skipping the Sulduz subscription page; the panel keeps its current template.${plain}"
+            return 0
+            ;;
+    esac
+
+    if [[ "$release" == alpine ]] || ! command -v systemctl > /dev/null 2>&1; then
+        echo -e "${yellow}The Sulduz subscription page needs systemd, and this host has none. Skipping it.${plain}"
+        return 0
+    fi
+    local tool
+    for tool in python3 curl tar systemctl; do
+        if ! command -v "$tool" > /dev/null 2>&1; then
+            echo -e "${yellow}The Sulduz subscription page needs ${tool}, which is not installed. Skipping it.${plain}"
+            return 0
+        fi
+    done
+
+    # Read the panel's own env file: it is what the service starts with, so the
+    # folder and database type resolved here are the ones the panel is using.
+    load_xui_env
+    local db_folder db_type source_db dsn
+    db_folder="${XUI_DB_FOLDER:-/etc/sulduz_xui}"
+    db_type="${XUI_DB_TYPE:-sqlite}"
+    dsn="${XUI_DB_DSN:-}"
+    case "$db_type" in
+        postgres | postgresql | pg)
+            db_type="postgres"
+            if [[ -z "$dsn" ]]; then
+                echo -e "${yellow}This panel uses PostgreSQL but XUI_DB_DSN is not in the service env file, so the subscription page cannot be pointed at it. Skipping it.${plain}"
+                return 0
+            fi
+            for tool in psql pg_dump; do
+                if ! command -v "$tool" > /dev/null 2>&1; then
+                    echo -e "${yellow}The subscription page needs ${tool} for a PostgreSQL panel, which is not installed. Skipping it.${plain}"
+                    return 0
+                fi
+            done
+            source_db=""
+            ;;
+        *)
+            db_type="sqlite"
+            source_db="${db_folder%/}/sulduz_xui.db"
+            if [[ ! -f "$source_db" ]]; then
+                echo -e "${yellow}Panel database ${source_db} does not exist yet, so the subscription page was not attached. Skipping it.${plain}"
+                return 0
+            fi
+            ;;
+    esac
+
+    # One dashboard per host: its theme files, its history reporter and the
+    # database named in its history.env are shared by every panel on the machine.
+    # If a previous install attached it elsewhere, moving it here would take that
+    # panel's traffic chart away without saying so, so the operator has to ask for
+    # it.
+    local attached=""
+    if [[ -r "${config}/panel_service" ]]; then
+        read -r attached < "${config}/panel_service" || attached=""
+    fi
+    if [[ -z "$attached" && -r "${config}/history.env" ]]; then
+        # An older install recorded only the database it reads, and that names the
+        # panel. history.env quotes its values, so unquote before comparing.
+        local recorded own
+        recorded=""
+        own=""
+        case "$db_type" in
+            postgres)
+                recorded=$(sed -n 's/^PGDATABASE=//p' "${config}/history.env" | tail -1)
+                own="$dsn"
+                ;;
+            *)
+                recorded=$(sed -n 's/^XUI_SOURCE_DB=//p' "${config}/history.env" | tail -1)
+                own="$source_db"
+                ;;
+        esac
+        recorded="${recorded%\"}"
+        recorded="${recorded#\"}"
+        if [[ -z "$recorded" ]]; then
+            attached=""
+        elif [[ "$recorded" == "$own" ]]; then
+            attached="$panel_unit"
+        else
+            attached="the database ${recorded}"
+        fi
+    fi
+    if [[ -n "$attached" && "$attached" != "$panel_unit" ]]; then
+        case "$choice" in
+            takeover | force)
+                echo -e "${yellow}SULDUZ_SUB_THEME=${SULDUZ_SUB_THEME}: moving the subscription dashboard from ${attached} to ${panel_unit}.${plain}"
+                ;;
+            *)
+                echo -e "${yellow}The subscription dashboard on this host already serves ${attached}; it was not moved to ${panel_unit}.${plain}"
+                echo -e "${yellow}Run this installer with SULDUZ_SUB_THEME=takeover to move it, or install the dashboard for ${attached} on its own host.${plain}"
+                return 0
+                ;;
+        esac
+    fi
+
+    local script
+    script=$(mktemp "${TMPDIR:-/tmp}/sulduz-sub-theme.XXXXXX") || {
+        echo -e "${yellow}Could not create a temporary file for the subscription page installer. Skipping it.${plain}"
+        return 0
+    }
+    if ! curl -fsSL --retry 3 --connect-timeout 15 --max-time 120 -o "$script" \
+        "https://raw.githubusercontent.com/${repo}/${ref}/install.sh" || [[ ! -s "$script" ]]; then
+        echo -e "${yellow}Failed to download ${repo}/install.sh from ${ref}; the panel keeps its current subscription template.${plain}"
+        rm -f "$script"
+        return 0
+    fi
+    # An installer that cannot be told which panel it manages would fall back to
+    # /etc/x-ui/x-ui.db and x-ui.service -- another panel's database and another
+    # panel's restart. Refuse rather than discover that the hard way.
+    #
+    # retry_cmd is what the operator runs by hand to attach the page later. The
+    # panel menu has no entry for this (the dashboard belongs to its own repo), so
+    # the exact command has to be printed here instead.
+    local retry_cmd="sudo THEME_PANEL_SERVICE=${panel_unit}"
+    if [[ -n "$source_db" ]]; then
+        retry_cmd+=" XUI_SOURCE_DB=${source_db}"
+    else
+        retry_cmd+=" XUI_DB_TYPE=postgres XUI_DB_DSN='${dsn}'"
+    fi
+    retry_cmd+=" bash <(curl -fsSL https://raw.githubusercontent.com/${repo}/${ref}/install.sh) --no-panel-restart"
+    if ! grep -q 'XUI_SOURCE_DB:-' "$script" || ! grep -q 'THEME_PANEL_SERVICE' "$script"; then
+        echo -e "${yellow}${repo}@${ref} does not accept an explicit panel database and service, so it was not run against ${panel_unit}.${plain}"
+        echo -e "${yellow}Update the subscription template repository to 1.0.2 or newer, then attach it with:${plain}"
+        echo -e "${yellow}  ${retry_cmd}${plain}"
+        rm -f "$script"
+        return 0
+    fi
+
+    local status=0
+    if [[ -n "$source_db" ]]; then
+        XUI_SOURCE_DB="$source_db" XUI_DB_TYPE="$db_type" THEME_PANEL_SERVICE="$panel_unit" \
+            run_subscription_theme_installer "$script"
+    else
+        XUI_DB_TYPE="$db_type" XUI_DB_DSN="$dsn" THEME_PANEL_SERVICE="$panel_unit" \
+            run_subscription_theme_installer "$script"
+    fi
+    status=$?
+    rm -f "$script"
+    if [[ "$status" -ne 0 ]]; then
+        echo -e "${yellow}The subscription page installer exited ${status}; the panel keeps its current subscription template.${plain}"
+        echo -e "${yellow}Retry with:${plain}"
+        echo -e "${yellow}  ${retry_cmd}${plain}"
+        return 0
+    fi
+
+    local applied
+    applied=$(XUI_SOURCE_DB="$source_db" XUI_DB_TYPE="$db_type" XUI_DB_DSN="$dsn" subscription_theme_setting subThemeDir 2> /dev/null)
+    if [[ "$applied" != "$theme_dir" ]]; then
+        echo -e "${yellow}Warning: the panel database reports subThemeDir='${applied}' instead of '${theme_dir}'.${plain}"
+        echo -e "${yellow}The subscription page is installed but this panel is not using it. Check ${config}/history.env.${plain}"
+        echo -e "${yellow}Re-attach it with:${plain}"
+        echo -e "${yellow}  ${retry_cmd}${plain}"
+        return 0
+    fi
+
+    echo -e "${green}Sulduz subscription page is now the panel's default template (subThemeDir=${theme_dir}).${plain}"
+    echo -e "${green}No panel restart was needed: the setting is read on every subscription request.${plain}"
+    if [[ -r "${config}/history_port" ]]; then
+        local port=""
+        read -r port < "${config}/history_port" || port=""
+        if [[ -n "$port" ]]; then
+            echo -e "${green}Traffic history API listens on ${port}/tcp; open that port in the firewall if the panel is behind one.${plain}"
+        fi
+    fi
+    return 0
+}
+
 # resolve_latest_tag prints the latest stable release tag. It prefers the web
 # releases/latest redirect, which is not subject to the unauthenticated API's
 # 60 req/h-per-IP limit that trips shared CI/CGNAT addresses (the install then
@@ -2119,6 +2353,9 @@ install_sulduz_xui() {
             systemctl daemon-reload
             systemctl enable sulduz_xui
             systemctl restart sulduz_xui
+            # After the restart, so the database config_after_install wrote is
+            # already migrated and the panel is awake to serve the new template.
+            setup_subscription_theme
         else
             echo -e "${red}Failed to install sulduz_xui.service file${plain}"
             exit 1
