@@ -292,6 +292,9 @@ func (s *InboundService) MigrateDB() {
 	}
 	s.MigrationRemoveOrphanedTraffics()
 	s.MigrationRestoreVisionFlow()
+	// A restore brings the source machine's config template along, upstream's
+	// loopback ports included, which is the one thing that must not survive it.
+	(&SettingService{}).MigrateForkLoopbackPorts()
 }
 
 // MigrationRestoreVisionFlow repairs VLESS inbounds whose clients lost their

@@ -124,6 +124,11 @@ func runWebServer() {
 		log.Printf("No panel user existed, so one was generated. Username: %s  Password: %s  (shown once; change it in Panel Settings)", username, password)
 	}
 
+	// Swapping the .db file by hand skips the import paths, so the loopback ports
+	// this fork reserves away from a co-installed 3X-UI are re-checked before the
+	// core is started. No-op on a template that already carries them.
+	(&service.SettingService{}).MigrateForkLoopbackPorts()
+
 	server := web.NewServer(sub.NewLinkProvider())
 	global.SetWebServer(server)
 	err = server.Start()
