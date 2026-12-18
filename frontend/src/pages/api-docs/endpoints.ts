@@ -220,7 +220,8 @@ export const sections: readonly Section[] = [
           },
         ],
         body: '{\n  "username": "admin",\n  "password": "admin",\n  "twoFactorCode": "123456"\n}',
-        response: '{\n  "success": true,\n  "msg": "Logged in successfully",\n  "obj": "csrf-token-string"\n}',
+        response:
+          '{\n  "success": true,\n  "msg": "Logged in successfully",\n  "obj": "csrf-token-string"\n}',
         errorResponse: '{\n  "success": false,\n  "msg": "Wrong username or password"\n}',
       },
       {

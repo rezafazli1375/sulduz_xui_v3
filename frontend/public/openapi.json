@@ -6442,7 +6442,7 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Authenticate with username + password and receive a session cookie. Required before any cookie-based API call.",
+        "summary": "Authenticate with username + password and receive a session cookie. Required before any cookie-based API call. The obj field returns the CSRF token that is valid for the new session, so a script can read it from the login response instead of fetching /csrf-token again.",
         "operationId": "post_login",
         "requestBody": {
           "required": true,
@@ -6496,7 +6496,8 @@
                 },
                 "example": {
                   "success": true,
-                  "msg": "Logged in successfully"
+                  "msg": "Logged in successfully",
+                  "obj": "csrf-token-string"
                 }
               }
             }
@@ -6564,7 +6565,7 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Mint a CSRF token for the current session. The SPA replays it in the X-CSRF-Token header on unsafe requests. Bearer-token callers can skip this — the middleware short-circuits CSRF for authenticated API requests.",
+        "summary": "Mint a CSRF token for the current session. The SPA replays it in the X-CSRF-Token header on unsafe requests. Bearer-token callers can skip this — the middleware short-circuits CSRF for authenticated API requests. Sulduz XUI enforces the token on browser contexts only: a cookie-based script that sends no Origin, Referer or Sec-Fetch-* header is not asked for one.",
         "operationId": "get_csrf_token",
         "responses": {
           "200": {
