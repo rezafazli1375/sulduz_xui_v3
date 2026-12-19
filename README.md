@@ -2,8 +2,10 @@
 
 **Sulduz XUI** is an isolated fork of [3X-UI](https://github.com/MHSanaei/3x-ui) v3.12.0 for the Sulduz fleet. Everything
 that could collide with an existing 3X-UI / x-ui installation was renamed, so both panels can run on the same server at the
-same time — separate binary, database, logs, systemd unit, control command and loopback ports. Panel versions are stamped
-`<upstream>-sx.<n>` (this one: `3.12.0-sx.2`, tag `v3.12.0-sx.2`).
+same time — separate binary, database, logs, systemd unit, control command and loopback ports. Releases are numbered on their
+own track from `3.12.2` onward (tag `v3.12.2`); the earlier releases used the `<upstream>-sx.<n>` form
+(`v3.12.0-sx.1`, `v3.12.0-sx.2`). The fork is currently built on the upstream 3.12.0 codebase — upstream has not published
+anything newer than v3.12.0, so a later upstream bump will be merged and then renumbered on this track.
 
 The rest of this file is the upstream 3X-UI documentation; the fork differences are only the ones listed below.
 

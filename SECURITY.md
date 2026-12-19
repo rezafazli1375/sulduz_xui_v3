@@ -9,7 +9,7 @@ a head start against every Sulduz XUI deployment.
 
 Instead, use GitHub's private vulnerability reporting: open this
 repository's **Security** tab and click **Report a vulnerability**. Include
-the affected Sulduz XUI version (the panel shows it, e.g. `3.12.0-sx.1`),
+the affected Sulduz XUI version (the panel shows it, e.g. `3.12.2`),
 reproduction steps, and the impact you see. You will receive replies in the
 advisory thread.
 
