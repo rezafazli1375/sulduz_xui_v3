@@ -180,13 +180,16 @@ func TestLogoutExpiresBothCookieNames(t *testing.T) {
 	}
 	var expired, legacy bool
 	for _, line := range rec.Header().Values("Set-Cookie") {
-		name, rest, _ := strings.Cut(line, "=")
-		value, _, _ := strings.Cut(rest, ";")
+		name, _, _ := strings.Cut(line, "=")
+		// The store re-encodes the emptied session rather than sending a bare "=", so the
+		// clearing that matters is the lifetime on the line.
+		cleared := strings.Contains(line, "Max-Age=0") ||
+			strings.Contains(line, "Expires=Thu, 01 Jan 1970")
 		switch name {
 		case SessionCookieName:
-			expired = value == ""
+			expired = cleared
 		case LegacySessionCookieName:
-			legacy = value == ""
+			legacy = cleared
 		}
 	}
 	if !expired {
