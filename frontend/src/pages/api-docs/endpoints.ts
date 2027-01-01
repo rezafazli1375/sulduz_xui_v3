@@ -1803,7 +1803,8 @@ export const sections: readonly Section[] = [
         summary:
           'Zero up/down counters for many clients in one call. Loops the single-reset path so each client its quota had disabled is re-enabled across its attached inbounds and pushed to Xray/remote nodes; a client disabled by hand stays disabled. Since 3.12.5 every reset client is also renewed to 180 days from now, so "renewed" can be lower than "affected" when a client has unlimited or delayed-start expiry.',
         body: '{\n  "emails": ["alice", "bob"]\n}',
-        response: '{\n  "success": true,\n  "obj": {\n    "affected": 2,\n    "renewed": 1,\n    "renewDays": 180\n  }\n}',
+        response:
+          '{\n  "success": true,\n  "obj": {\n    "affected": 2,\n    "renewed": 1,\n    "renewDays": 180\n  }\n}',
       },
       {
         method: 'GET',

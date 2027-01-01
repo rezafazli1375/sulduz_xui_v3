@@ -87,7 +87,9 @@ func TestBulkRenewTo_LeavesUnlimitedAndDelayedClientsAlone(t *testing.T) {
 	inboundSvc := &InboundService{}
 
 	const unlimited, delayed = "renew2@x", "renew3@x"
-	delay := time.Now().UnixMilli() - 5*dayMs
+	// A delayed-start client is stored as a negative deadline (the clock starts on
+	// first use); a past timestamp would be an ordinary expired client instead.
+	delay := -30 * dayMs
 	seedRenewClient(t, svc, 53102, unlimited, "sr2", "aaaaaaaa-0000-0000-0000-0000000000a2", 0)
 	seedRenewClient(t, svc, 53103, delayed, "sr3", "aaaaaaaa-0000-0000-0000-0000000000a3", delay)
 

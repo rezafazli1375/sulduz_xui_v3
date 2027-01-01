@@ -6599,7 +6599,7 @@
         "tags": [
           "Authentication"
         ],
-        "summary": "Public. Active paid sponsor placements read from the project sponsors.json (cached for 1h); entries outside their from/until window are dropped. Logos are proxied by the panel at /sponsors/logo/{name}. Used by the login page and panel sponsor slots.",
+        "summary": "Public. Active paid sponsor placements read from the project sponsors.json (cached for 1h); entries outside their from/until window are dropped. Logos are proxied by the panel at /sponsors/logo/{name}. Kept for API compatibility only — since 3.12.5 the panel renders no sponsor slots and never calls this endpoint.",
         "operationId": "get_sponsors",
         "responses": {
           "200": {
@@ -12546,7 +12546,7 @@
         "tags": [
           "Clients"
         ],
-        "summary": "Zero up/down counters for many clients in one call. Loops the single-reset path so each client its quota had disabled is re-enabled across its attached inbounds and pushed to Xray/remote nodes; a client disabled by hand stays disabled. Returns the count of successfully reset clients.",
+        "summary": "Zero up/down counters for many clients in one call. Loops the single-reset path so each client its quota had disabled is re-enabled across its attached inbounds and pushed to Xray/remote nodes; a client disabled by hand stays disabled. Since 3.12.5 every reset client is also renewed to 180 days from now, so \"renewed\" can be lower than \"affected\" when a client has unlimited or delayed-start expiry.",
         "operationId": "post_panel_api_clients_bulkResetTraffic",
         "requestBody": {
           "required": true,
@@ -12584,7 +12584,9 @@
                 "example": {
                   "success": true,
                   "obj": {
-                    "affected": 2
+                    "affected": 2,
+                    "renewed": 1,
+                    "renewDays": 180
                   }
                 }
               }
@@ -12963,7 +12965,7 @@
         "tags": [
           "Clients"
         ],
-        "summary": "Zero out a single client’s up/down counters. Re-enables a client its quota had disabled across every attached inbound and pushes the change to Xray (or the remote node) so depleted users can connect again immediately; a client disabled by hand stays disabled.",
+        "summary": "Zero out a single client’s up/down counters. Re-enables a client its quota had disabled across every attached inbound and pushes the change to Xray (or the remote node) so depleted users can connect again immediately; a client disabled by hand stays disabled. Since 3.12.5 the deadline moves with the counters: the client is renewed to 180 days from now (expiry_time = now + 180d). Unlimited (0) and delayed-start (negative) clients keep their expiry semantics and are left untouched; the response message tells you whether the deadline actually moved.",
         "operationId": "post_panel_api_clients_resetTraffic_email",
         "parameters": [
           {
