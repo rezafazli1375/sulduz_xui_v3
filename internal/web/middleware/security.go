@@ -63,7 +63,13 @@ func CSRFMiddleware(clientIP func(*gin.Context) string) gin.HandlerFunc {
 			return
 		}
 		if !session.ValidateCSRFToken(c) {
-			logger.Warningf("CSRF validation failed, request rejected: method=%s path=%s IP=%s", c.Request.Method, c.Request.URL.Path, clientIP(c))
+			// Which half failed says what to fix: a caller that sent nothing is a script
+			// stamped with browser headers, a caller that sent one but has no session is
+			// working with a cookie the panel never issued.
+			sent := c.GetHeader(session.CSRFHeaderName) != "" || c.PostForm(session.CSRFFormFieldName) != ""
+			logger.Warningf("CSRF validation failed, request rejected: method=%s path=%s IP=%s token_submitted=%t session=%t legacy_session=%t",
+				c.Request.Method, c.Request.URL.Path, clientIP(c), sent, session.HasSessionCookie(c),
+				session.UsesLegacySessionName(c))
 			c.AbortWithStatus(http.StatusForbidden)
 			return
 		}

@@ -223,6 +223,10 @@ func (s *Server) initRouter() (*gin.Engine, error) {
 		sessionOptions.MaxAge = sessionMaxAge * 60 // minutes -> seconds
 	}
 	store.Options(sessionOptions)
+	// Compatibility with integrations written against upstream's cookie name: a request
+	// carrying only "3x-ui" gets that value under the name the store below reads. Must
+	// run before sessions.Sessions, which is where the session is loaded.
+	engine.Use(session.AdoptLegacySessionCookie)
 	engine.Use(sessions.Sessions(session.SessionCookieName, store))
 	engine.Use(func(c *gin.Context) {
 		c.Set("base_path", basePath)

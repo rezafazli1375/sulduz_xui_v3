@@ -57,7 +57,7 @@ func SetLoginUser(c *gin.Context, user *model.User) error {
 	}
 	s.Set(loginUserKey, user.Id)
 	s.Set(loginEpochKey, user.LoginEpoch)
-	return s.Save()
+	return saveSession(c, s)
 }
 
 func csrfTokenOf(s sessions.Session) (string, bool) {
@@ -121,14 +121,14 @@ func GetLoginUser(c *gin.Context) *model.User {
 	if !ok {
 		s.Delete(loginUserKey)
 		s.Delete(loginEpochKey)
-		if err := s.Save(); err != nil {
+		if err := saveSession(c, s); err != nil {
 			logger.Warning("session: failed to drop stale user payload:", err)
 		}
 		return nil
 	}
 	if legacyUserID, ok := legacySessionUserID(obj); ok {
 		s.Set(loginUserKey, legacyUserID)
-		if err := s.Save(); err != nil {
+		if err := saveSession(c, s); err != nil {
 			logger.Warning("session: failed to migrate legacy user payload:", err)
 		}
 	}
@@ -137,7 +137,7 @@ func GetLoginUser(c *gin.Context) *model.User {
 		logger.Warning("session: failed to load user:", err)
 		s.Delete(loginUserKey)
 		s.Delete(loginEpochKey)
-		if saveErr := s.Save(); saveErr != nil {
+		if saveErr := saveSession(c, s); saveErr != nil {
 			logger.Warning("session: failed to drop missing user:", saveErr)
 		}
 		return nil
@@ -145,7 +145,7 @@ func GetLoginUser(c *gin.Context) *model.User {
 	if !sessionEpochMatches(s.Get(loginEpochKey), user.LoginEpoch) {
 		s.Delete(loginUserKey)
 		s.Delete(loginEpochKey)
-		if saveErr := s.Save(); saveErr != nil {
+		if saveErr := saveSession(c, s); saveErr != nil {
 			logger.Warning("session: failed to drop stale epoch:", saveErr)
 		}
 		return nil
@@ -239,11 +239,11 @@ func ClearSession(c *gin.Context) error {
 		Secure:   secure,
 		SameSite: http.SameSiteLaxMode,
 	})
-	if err := s.Save(); err != nil {
+	if err := saveSession(c, s); err != nil {
 		return err
 	}
 	if cookiePath != "/" {
-		http.SetCookie(c.Writer, &http.Cookie{
+		expired := &http.Cookie{
 			Name:     SessionCookieName,
 			Value:    "",
 			Path:     "/",
@@ -252,7 +252,9 @@ func ClearSession(c *gin.Context) error {
 			HttpOnly: true,
 			Secure:   secure,
 			SameSite: http.SameSiteLaxMode,
-		})
+		}
+		http.SetCookie(c.Writer, expired)
+		setLegacyCookie(c, expired)
 	}
 	return nil
 }

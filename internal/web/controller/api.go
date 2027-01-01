@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/mcp"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/middleware"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
@@ -83,7 +84,19 @@ func (a *APIController) checkAPIAuth(c *gin.Context) {
 		// callers can distinguish a bad/disabled token from a wrong base path
 		// (NoRoute still 404s). XHR keeps 401; bare unauthenticated stays 404.
 		authHdr := c.GetHeader("Authorization")
-		if strings.HasPrefix(authHdr, "Bearer ") || c.GetHeader("X-Requested-With") == "XMLHttpRequest" {
+		hasBearer := strings.HasPrefix(authHdr, "Bearer ")
+		xhr := c.GetHeader("X-Requested-With") == "XMLHttpRequest"
+		// Only a caller that showed something of its own is worth a line: this path takes
+		// the anonymous scanning of the public internet, and a journal full of 404s hides
+		// the one rejection that matters. Names and presence, never values.
+		if hasBearer || xhr || session.HasSessionCookie(c) {
+			logger.Warningf(
+				"api auth rejected: method=%q path=%q IP=%q bearer=%t session=%t legacy_session=%t browser=%t",
+				c.Request.Method, c.Request.URL.Path, getRemoteIp(c), hasBearer,
+				session.HasSessionCookie(c), session.UsesLegacySessionName(c), session.RequestLooksLikeBrowser(c),
+			)
+		}
+		if hasBearer || xhr {
 			c.AbortWithStatus(http.StatusUnauthorized)
 		} else {
 			c.AbortWithStatus(http.StatusNotFound)
@@ -170,6 +183,11 @@ func (a *APIController) enforceTokenScope(c *gin.Context) {
 		return
 	}
 	deny := func() {
+		// The token authenticated, so the caller is an integration and not a scan: say
+		// which scope refused the call, because "403 with a valid token" is otherwise
+		// indistinguishable from a bad token on the other side.
+		logger.Warningf("api scope denied: method=%q path=%q IP=%q scope=%q",
+			c.Request.Method, c.Request.URL.Path, getRemoteIp(c), scope)
 		c.AbortWithStatusJSON(http.StatusForbidden, gin.H{
 			"success": false,
 			"msg":     "this API token is not permitted to access this endpoint",

@@ -29,7 +29,16 @@ const SECURITY_SCHEMES = {
     type: 'apiKey',
     in: 'cookie',
     name: 'sulduz_xui',
-    description: 'Session cookie set by POST /login. Browser-only.',
+    description:
+      'Session cookie set by POST /login. Send it back on every call, or use an API token instead.',
+  },
+  legacyCookieAuth: {
+    type: 'apiKey',
+    in: 'cookie',
+    name: '3x-ui',
+    description:
+      'Upstream 3X-UI cookie name. A non-browser client is issued both names at login, and either ' +
+      'one authenticates, so integrations written before this fork renamed its cookie keep working.',
   },
 };
 
@@ -349,7 +358,7 @@ export function buildSpec() {
       securitySchemes: SECURITY_SCHEMES,
       schemas: { ...SCHEMAS, WebSocketEnvelope: websocketEnvelopeSchema },
     },
-    security: [{ bearerAuth: [] }, { cookieAuth: [] }],
+    security: [{ bearerAuth: [] }, { cookieAuth: [] }, { legacyCookieAuth: [] }],
     tags,
     paths,
   };
