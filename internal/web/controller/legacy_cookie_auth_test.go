@@ -152,7 +152,7 @@ func TestUnauthenticatedAPICallLogsWhatTheCallerPresented(t *testing.T) {
 	if !strings.Contains(line, "session=true") || !strings.Contains(line, "legacy_session=true") {
 		t.Fatalf("rejection line does not name the presented cookie: %s", line)
 	}
-	if !strings.Contains(line, "IP=203.0.113.7") {
+	if !strings.Contains(line, `IP="203.0.113.7"`) {
 		t.Fatalf("rejection line is missing the peer IP: %s", line)
 	}
 	if strings.Contains(line, "stale-value") {

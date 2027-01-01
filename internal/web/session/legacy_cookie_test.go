@@ -186,7 +186,7 @@ func TestCSRFTokenSaveIsVisibleToUpstreamNamedClient(t *testing.T) {
 	})
 
 	first := httptest.NewRecorder()
-	router.ServeHTTP(httptest.NewRequest(http.MethodGet, "/csrf", nil), first)
+	router.ServeHTTP(first, httptest.NewRequest(http.MethodGet, "/csrf", nil))
 	issued := cookieValues(first)
 	legacy, ok := issued[LegacySessionCookieName]
 	if !ok || legacy == "" {
@@ -198,7 +198,7 @@ func TestCSRFTokenSaveIsVisibleToUpstreamNamedClient(t *testing.T) {
 	second := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/csrf", nil)
 	req.Header.Set("Cookie", LegacySessionCookieName+"="+legacy)
-	router.ServeHTTP(req, second)
+	router.ServeHTTP(second, req)
 
 	if got, want := second.Body.String(), first.Body.String(); got != want {
 		t.Fatalf("second token = %q, want the token from the first call %q", got, want)
