@@ -71,17 +71,39 @@ func HasSessionCookie(c *gin.Context) bool {
 	return err == nil && v != ""
 }
 
+// IsScriptedClient reports whether a caller may be served the upstream cookie name as
+// well. Only a real browser can end up holding two panels on one address, which is the
+// case the fork's own name exists for, and a real browser always carries both a header it
+// stamps itself (RequestLooksLikeBrowser) and a user agent the platform hands it — every
+// desktop and mobile browser starts that string with "Mozilla/". A tool that copies a
+// Referer or an Origin into its request keeps its own agent ("curl/8", "python-requests",
+// Go-http-client, nothing at all), and a tool is precisely the kind of caller written
+// against upstream's cookie name.
+//
+// This gates the extra cookie only. It changes no security decision: CSRF keeps using
+// RequestLooksLikeBrowser, and a mirrored cookie carries a value signed with this panel's
+// own secret, so it authenticates nothing the caller could not already present.
+func IsScriptedClient(c *gin.Context) bool {
+	if c == nil || c.Request == nil {
+		return true
+	}
+	if !RequestLooksLikeBrowser(c) {
+		return true
+	}
+	return !strings.HasPrefix(c.Request.Header.Get("User-Agent"), "Mozilla/")
+}
+
 // MirrorLegacySetCookies repeats every session Set-Cookie line the store just wrote under
 // the upstream name. It runs right after a save, while the response headers are still
 // open, and keeps the attributes of the original line (Path, Max-Age, Expires, HttpOnly,
 // Secure, SameSite) verbatim — a delete has to be mirrored as a delete, or the caller
 // keeps a session cookie the panel has already dropped.
 //
-// Only non-browser callers get the extra cookie. A browser is the one caller that can
+// Only scripted callers get the extra cookie. A browser is the one caller that can
 // hold two panels on one host, which is why the fork name exists; a script drives a
 // single panel and needs the name its integration was written against.
 func MirrorLegacySetCookies(c *gin.Context) {
-	if c == nil || c.Request == nil || RequestLooksLikeBrowser(c) {
+	if !IsScriptedClient(c) {
 		return
 	}
 	h := c.Writer.Header()
@@ -153,7 +175,7 @@ func saveSession(c *gin.Context, s sessions.Session) error {
 // setLegacyCookie mirrors a hand-written cookie line (ClearSession expires the session at
 // path "/" in addition to the store's own path) so a legacy caller is logged out too.
 func setLegacyCookie(c *gin.Context, cookie *http.Cookie) {
-	if RequestLooksLikeBrowser(c) {
+	if !IsScriptedClient(c) {
 		return
 	}
 	legacy := *cookie

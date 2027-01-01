@@ -114,6 +114,8 @@ func TestBrowserSessionKeepsASingleCookieName(t *testing.T) {
 	login := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodGet, "/test-login", nil)
 	req.Header.Set("Origin", "https://dash.example")
+	req.Header.Set("User-Agent", "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "+
+		"(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36")
 	engine.ServeHTTP(login, req)
 	issued := setCookieValues(login)
 	if issued[session.SessionCookieName] == "" {

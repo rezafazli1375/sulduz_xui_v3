@@ -15,6 +15,11 @@ import (
 
 const testSecret = "01234567890123456789012345678901"
 
+// browserUserAgent is what every desktop and mobile browser puts in front of its UA string,
+// and the only thing a copied-Referer tool is missing.
+const browserUserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 " +
+	"(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36"
+
 // legacyCompatRouter reproduces the production wiring: the adopt middleware in front of the
 // session store, a handler that logs a user in, and one that reports whose session the
 // store resolved. The second handler reads the raw payload instead of GetLoginUser so the
@@ -88,6 +93,7 @@ func TestBrowserLoginKeepsOneCookieName(t *testing.T) {
 	// A browser is the caller the fork's own name exists for: two panels on one host must
 	// not end up handing each other's cookie back and forth.
 	req.Header.Set("Origin", "https://dash.example")
+	req.Header.Set("User-Agent", browserUserAgent)
 	router.ServeHTTP(rec, req)
 
 	issued := cookieValues(rec)
@@ -96,6 +102,26 @@ func TestBrowserLoginKeepsOneCookieName(t *testing.T) {
 	}
 	if _, ok := issued[LegacySessionCookieName]; ok {
 		t.Fatalf("browser login was issued %s too: %v", LegacySessionCookieName, issued)
+	}
+}
+
+// A tool that copies a browser's Referer is still a tool, and it is the caller this
+// compatibility exists for, so the user agent has to be what separates the two.
+func TestScriptCopyingABrowserHeaderStillGetsBothNames(t *testing.T) {
+	router := legacyCompatRouter()
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/login", nil)
+	req.Header.Set("Referer", "https://dash.example/SulduzServer24/")
+	req.Header.Set("User-Agent", "curl/8.5.0")
+	router.ServeHTTP(rec, req)
+
+	issued := cookieValues(rec)
+	if issued[LegacySessionCookieName] == "" {
+		t.Fatalf("a tool with a copied Referer got no %s cookie: %v", LegacySessionCookieName, issued)
+	}
+	if issued[LegacySessionCookieName] != issued[SessionCookieName] {
+		t.Fatalf("%s = %q, want the same session as %s",
+			LegacySessionCookieName, issued[LegacySessionCookieName], SessionCookieName)
 	}
 }
 
