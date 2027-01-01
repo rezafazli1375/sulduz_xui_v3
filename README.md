@@ -86,6 +86,20 @@ Beyond the rename, five upstream behaviours were changed:
   owned by its own installer (`/usr/local/bin/theme`), and the attach is repeatable — every message that reports it did not
   happen prints the exact `sudo THEME_PANEL_SERVICE=sulduz_xui.service XUI_SOURCE_DB=… bash <(curl -fsSL …)` command to run.
 
+### Added in 3.12.5
+
+- **A reset also renews.** Resetting one client's traffic from the panel (row action, client form, or
+  `POST /panel/api/clients/resetTraffic/:email`) now moves its deadline to 180 days from now as well, because a
+  reset is how a fixed-length package is started over. Clients with unlimited (`0`) or delayed-start (negative)
+  expiry are left as they are and the toast says whether the deadline moved. Scheduled auto-resets inside an
+  inbound deliberately do **not** renew — they run on their own path — so nobody's plan quietly grows.
+- **Long-expired clients are findable.** The clients filter drawer has an "Expired more than 15 days ago"
+  preset, shown as a removable chip above the table and persisted with the other filters. It maps onto the
+  existing expiry upper-bound parameter, so it works on every panel version's API.
+- **No sponsor surface.** The Sponsors page, the sidebar entry, the dashboard and login slots and their
+  translations are gone. The public `GET /sponsors` endpoint stays for API compatibility and is never called
+  by the panel anymore, so nothing reaches out to the upstream sponsors file.
+
 Documentation links inside the panel and in the badges below still point at
 [docs.sanaei.dev](https://docs.sanaei.dev), the upstream 3X-UI site — this fork keeps its docs in
 [`docs/`](/docs) but publishes no site of its own. Where an upstream page says `x-ui`, read `sulduz_xui`,

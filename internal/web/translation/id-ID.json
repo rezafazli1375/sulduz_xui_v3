@@ -122,7 +122,6 @@
     "outbounds": "Outbound",
     "apiDocs": "Dokumentasi API",
     "donate": "Donasi",
-    "sponsors": "Sponsor",
     "hosts": "Host",
     "docs": "Dokumentasi",
     "openMenu": "Buka menu",
@@ -388,7 +387,7 @@
       "exportAllLinksFileName": "Semua-Inbound",
       "exportAllSubsFileName": "Semua-Inbound-Subs",
       "inboundJsonTitle": "JSON inbound",
-      "resetTrafficContent": "Apakah Anda yakin ingin mereset traffic?",
+      "resetTrafficContent": "Apakah Anda yakin ingin mereset traffic? Masa berlaku juga diperpanjang 180 hari.",
       "copyLink": "Salin URL",
       "address": "Alamat",
       "network": "Jaringan",
@@ -491,7 +490,8 @@
         "invalidClientField": "Klien {client}: kolom {field} — {reason}",
         "invalidField": "{field} — {reason}",
         "invalidCertificate": "Sertifikat TLS {index}: {reason}",
-        "moreIssues": "{message}  (+{count} lainnya)"
+        "moreIssues": "{message}  (+{count} lainnya)",
+        "resetTrafficRenewedSuccess": "Traffic direset dan masa berlaku diperpanjang 180 hari"
       },
       "form": {
         "moveUp": "Naik",
@@ -895,7 +895,8 @@
       "clearAllFilters": "Hapus semua",
       "filters": {
         "nodes": "Node",
-        "localPanel": "Lokal (panel ini)"
+        "localPanel": "Lokal (panel ini)",
+        "expiredOverDays": "Kedaluwarsa lebih dari {{days}} hari lalu"
       },
       "showingCount": "Menampilkan {shown} dari {total}",
       "sortOldest": "Terlama dulu",
@@ -2690,15 +2691,6 @@
         "badVlessRoute": "Masukkan satu angka antara 0 dan 65535"
       },
       "dragToReorder": "Seret untuk mengurutkan ulang {name}"
-    },
-    "sponsors": {
-      "title": "Sponsor",
-      "intro": "Perusahaan yang mendukung pengembangan 3X-UI. Tautan sponsor dibuka di tab baru.",
-      "become": "Jadi sponsor",
-      "tag": "Sponsor",
-      "visit": "Kunjungi",
-      "yourBrand": "Merek Anda di sini",
-      "yourBrandText": "Tampilkan perusahaan Anda kepada ribuan admin server yang membuka 3X-UI setiap hari."
     }
   },
   "tgbot": {

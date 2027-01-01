@@ -122,7 +122,6 @@
     "outbounds": "Salidas",
     "apiDocs": "Documentación de la API",
     "donate": "Donar",
-    "sponsors": "Patrocinadores",
     "hosts": "Hosts",
     "docs": "Documentación",
     "openMenu": "Abrir menú",
@@ -388,7 +387,7 @@
       "exportAllLinksFileName": "Todas-las-entradas",
       "exportAllSubsFileName": "Todas-las-entradas-Subs",
       "inboundJsonTitle": "JSON de entrada",
-      "resetTrafficContent": "¿Confirmar restablecimiento de tráfico?",
+      "resetTrafficContent": "¿Confirmar restablecimiento de tráfico? La caducidad también se renueva 180 días.",
       "copyLink": "Copiar Enlace",
       "address": "Dirección",
       "network": "Red",
@@ -491,7 +490,8 @@
         "invalidClientField": "Cliente {client}: campo {field} — {reason}",
         "invalidField": "{field} — {reason}",
         "invalidCertificate": "Certificado TLS {index}: {reason}",
-        "moreIssues": "{message}  (+{count} más)"
+        "moreIssues": "{message}  (+{count} más)",
+        "resetTrafficRenewedSuccess": "Tráfico restablecido y caducidad renovada 180 días"
       },
       "form": {
         "moveUp": "Subir",
@@ -895,7 +895,8 @@
       "clearAllFilters": "Limpiar todo",
       "filters": {
         "nodes": "Nodos",
-        "localPanel": "Local (este panel)"
+        "localPanel": "Local (este panel)",
+        "expiredOverDays": "Caducado hace más de {{days}} días"
       },
       "showingCount": "Mostrando {shown} de {total}",
       "sortOldest": "Más antiguos",
@@ -2690,15 +2691,6 @@
         "badVlessRoute": "Introduce un único número entre 0 y 65535"
       },
       "dragToReorder": "Arrastra para reordenar {name}"
-    },
-    "sponsors": {
-      "title": "Patrocinadores",
-      "intro": "Empresas que apoyan el desarrollo de 3X-UI. Los enlaces patrocinados se abren en una pestaña nueva.",
-      "become": "Hazte patrocinador",
-      "tag": "Patrocinador",
-      "visit": "Visitar",
-      "yourBrand": "Tu marca aquí",
-      "yourBrandText": "Muestra tu empresa a miles de administradores de servidores que abren 3X-UI cada día."
     }
   },
   "tgbot": {

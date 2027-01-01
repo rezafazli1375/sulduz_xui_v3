@@ -680,7 +680,8 @@ export default function ClientFormModal({
     try {
       const msg = await resetTraffic(client);
       if (msg?.success) {
-        messageApi.success(t('pages.clients.toasts.trafficReset'));
+        // The panel says whether the deadline moved with the counters.
+        messageApi.success(msg?.msg || t('pages.clients.toasts.trafficReset'));
       } else {
         messageApi.error(msg?.msg || t('somethingWentWrong'));
       }

@@ -21,7 +21,7 @@ import { selectTagRender } from '@/components/form';
 import type { InboundOption } from '@/hooks/useClients';
 import type { NodeRecord } from '@/schemas/node';
 import { formatInboundLabel } from '@/lib/inbounds/label';
-import { emptyFilters, type ClientFilters } from './filters';
+import { emptyFilters, EXPIRED_OVER_DAYS, type ClientFilters } from './filters';
 
 interface FilterDrawerProps {
   open: boolean;
@@ -187,6 +187,17 @@ export default function FilterDrawer({
             style={{ width: '100%' }}
             allowEmpty={[true, true]}
           />
+          {/* Preset for the cleanup sweep: the day count is stored, not a date, so
+              a saved filter still means "15 days ago" the next time it is opened. */}
+          <Checkbox
+            checked={!!filters.expiredOverDays}
+            onChange={(e) =>
+              patch('expiredOverDays', e.target.value ? EXPIRED_OVER_DAYS : undefined)
+            }
+            style={{ marginTop: 8 }}
+          >
+            {t('pages.clients.filters.expiredOverDays', { days: EXPIRED_OVER_DAYS })}
+          </Checkbox>
         </Form.Item>
 
         <Form.Item label={`${t('pages.clients.traffic')} (GB)`} htmlFor={`${uid}-usage-from`}>

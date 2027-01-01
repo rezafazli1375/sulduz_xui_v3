@@ -122,7 +122,6 @@
     "outbounds": "アウトバウンド",
     "apiDocs": "API ドキュメント",
     "donate": "寄付",
-    "sponsors": "スポンサー",
     "hosts": "ホスト",
     "docs": "ドキュメント",
     "openMenu": "メニューを開く",
@@ -388,7 +387,7 @@
       "exportAllLinksFileName": "全インバウンド",
       "exportAllSubsFileName": "全インバウンド-Subs",
       "inboundJsonTitle": "インバウンド JSON",
-      "resetTrafficContent": "トラフィックをリセットしてもよろしいですか？",
+      "resetTrafficContent": "トラフィックをリセットしてもよろしいですか？有効期限も180日更新されます。",
       "copyLink": "リンクをコピー",
       "address": "アドレス",
       "network": "ネットワーク",
@@ -491,7 +490,8 @@
         "invalidClientField": "クライアント {client}: フィールド {field} — {reason}",
         "invalidField": "{field} — {reason}",
         "invalidCertificate": "TLS 証明書 {index}: {reason}",
-        "moreIssues": "{message}  (他 {count} 件)"
+        "moreIssues": "{message}  (他 {count} 件)",
+        "resetTrafficRenewedSuccess": "トラフィックをリセットし、有効期限を180日更新しました"
       },
       "form": {
         "echSockopt": "ECH Sockopt",
@@ -895,7 +895,8 @@
       "clearAllFilters": "すべてクリア",
       "filters": {
         "nodes": "ノード",
-        "localPanel": "ローカル（このパネル）"
+        "localPanel": "ローカル（このパネル）",
+        "expiredOverDays": "{{days}}日以上前に期限切れ"
       },
       "showingCount": "{total} 件中 {shown} 件を表示",
       "sortOldest": "古い順",
@@ -2690,15 +2691,6 @@
         "badVlessRoute": "0〜65535 の単一の数値を入力してください"
       },
       "dragToReorder": "ドラッグして {name} を並べ替え"
-    },
-    "sponsors": {
-      "title": "スポンサー",
-      "intro": "3X-UI の開発を支援している企業です。スポンサーリンクは新しいタブで開きます。",
-      "become": "スポンサーになる",
-      "tag": "スポンサー",
-      "visit": "訪問",
-      "yourBrand": "ここにあなたのブランドを",
-      "yourBrandText": "毎日 3X-UI を開く何千人ものサーバー管理者に御社をアピールできます。"
     }
   },
   "tgbot": {

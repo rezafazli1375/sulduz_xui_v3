@@ -122,7 +122,6 @@
     "outbounds": "خروجی‌ها",
     "apiDocs": "مستندات API",
     "donate": "حمایت مالی",
-    "sponsors": "اسپانسرها",
     "hosts": "میزبان‌ها",
     "docs": "مستندات",
     "openMenu": "باز کردن منو",
@@ -388,7 +387,7 @@
       "exportAllLinksFileName": "همه-ورودی‌ها",
       "exportAllSubsFileName": "همه-ورودی‌ها-Subs",
       "inboundJsonTitle": "JSON ورودی",
-      "resetTrafficContent": "آیا مطمئن به ریست ترافیک هستید؟",
+      "resetTrafficContent": "آیا مطمئن به ریست ترافیک هستید؟ زمان انقضا هم ۱۸۰ روز تمدید می‌شود.",
       "copyLink": "کپی لینک",
       "address": "آدرس",
       "network": "شبکه",
@@ -491,7 +490,8 @@
         "invalidClientField": "کلاینت {client}: فیلد {field} — {reason}",
         "invalidField": "{field} — {reason}",
         "invalidCertificate": "گواهی TLS شماره {index}: {reason}",
-        "moreIssues": "{message}  (+{count} مورد دیگر)"
+        "moreIssues": "{message}  (+{count} مورد دیگر)",
+        "resetTrafficRenewedSuccess": "ترافیک ریست شد و زمان انقضا ۱۸۰ روز تمدید شد"
       },
       "form": {
         "moveUp": "بالا",
@@ -895,7 +895,8 @@
       "clearAllFilters": "پاک کردن همه",
       "filters": {
         "nodes": "نودها",
-        "localPanel": "محلی (همین پنل)"
+        "localPanel": "محلی (همین پنل)",
+        "expiredOverDays": "بیش از {{days}} روز از انقضا گذشته"
       },
       "showingCount": "نمایش {shown} از {total}",
       "sortOldest": "قدیمی‌ترین",
@@ -2690,15 +2691,6 @@
         "badVlessRoute": "یک عدد بین 0 تا 65535 وارد کنید"
       },
       "dragToReorder": "برای تغییر ترتیب {name} بکشید"
-    },
-    "sponsors": {
-      "title": "اسپانسرها",
-      "intro": "شرکت‌هایی که از توسعه‌ی 3X-UI حمایت می‌کنند. لینک‌های اسپانسر در تب جدید باز می‌شوند.",
-      "become": "اسپانسر شوید",
-      "tag": "اسپانسر",
-      "visit": "مشاهده",
-      "yourBrand": "جای برند شما",
-      "yourBrandText": "شرکت خود را جلوی چشم هزاران ادمین سروری بگذارید که هر روز 3X-UI را باز می‌کنند."
     }
   },
   "tgbot": {

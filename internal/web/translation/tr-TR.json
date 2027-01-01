@@ -122,7 +122,6 @@
     "outbounds": "Giden Bağlantılar",
     "apiDocs": "API Belgeleri",
     "donate": "Bağış Yap",
-    "sponsors": "Sponsorlar",
     "hosts": "Host'lar",
     "docs": "Belgeler",
     "openMenu": "Menüyü aç",
@@ -388,7 +387,7 @@
       "exportAllLinksFileName": "Tüm-BağlantıNoktaları",
       "exportAllSubsFileName": "Tüm-BağlantıNoktaları-Subs",
       "inboundJsonTitle": "Gelen Bağlantı JSON",
-      "resetTrafficContent": "Trafiği sıfırlamak istediğinizden emin misiniz?",
+      "resetTrafficContent": "Trafiği sıfırlamak istediğinizden emin misiniz? Süre de 180 gün uzatılır.",
       "copyLink": "URL'yi Kopyala",
       "address": "Adres",
       "network": "Ağ",
@@ -491,7 +490,8 @@
         "invalidClientField": "Kullanıcı {client}: {field} — {reason}",
         "invalidField": "{field} — {reason}",
         "invalidCertificate": "TLS sertifikası {index}: {reason}",
-        "moreIssues": "{message}  (+{count} tane daha)"
+        "moreIssues": "{message}  (+{count} tane daha)",
+        "resetTrafficRenewedSuccess": "Trafik sıfırlandı, süre 180 gün uzatıldı"
       },
       "form": {
         "moveUp": "Yukarı Taşı",
@@ -895,7 +895,8 @@
       "clearAllFilters": "Tümünü Temizle",
       "filters": {
         "nodes": "Düğümler",
-        "localPanel": "Yerel (bu panel)"
+        "localPanel": "Yerel (bu panel)",
+        "expiredOverDays": "{{days}} günden fazla süre önce sona erdi"
       },
       "showingCount": "{total} içinden {shown} gösteriliyor",
       "sortOldest": "Önce En Eski",
@@ -2690,15 +2691,6 @@
         "badVlessRoute": "0 ile 65535 arasında tek bir sayı girin"
       },
       "dragToReorder": "{name} öğesini yeniden sıralamak için sürükleyin"
-    },
-    "sponsors": {
-      "title": "Sponsorlar",
-      "intro": "3X-UI geliştirmesini destekleyen şirketler. Sponsor bağlantıları yeni sekmede açılır.",
-      "become": "Sponsor ol",
-      "tag": "Sponsor",
-      "visit": "Ziyaret et",
-      "yourBrand": "Markanız burada",
-      "yourBrandText": "Şirketinizi her gün 3X-UI açan binlerce sunucu yöneticisinin önüne çıkarın."
     }
   },
   "tgbot": {

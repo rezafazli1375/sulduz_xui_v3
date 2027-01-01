@@ -122,7 +122,6 @@
     "outbounds": "出站",
     "apiDocs": "API 文档",
     "donate": "捐赠",
-    "sponsors": "赞助商",
     "hosts": "主机",
     "docs": "文档",
     "openMenu": "打开菜单",
@@ -388,7 +387,7 @@
       "exportAllLinksFileName": "所有入站",
       "exportAllSubsFileName": "所有入站-Subs",
       "inboundJsonTitle": "入站 JSON",
-      "resetTrafficContent": "确定要重置流量吗？",
+      "resetTrafficContent": "确定要重置流量吗？有效期也会续期 180 天。",
       "copyLink": "复制链接",
       "address": "地址",
       "network": "网络",
@@ -491,7 +490,8 @@
         "invalidClientField": "客户端 {client}：字段 {field} — {reason}",
         "invalidField": "{field} — {reason}",
         "invalidCertificate": "第 {index} 组 TLS 证书：{reason}",
-        "moreIssues": "{message}  (另有 {count} 项)"
+        "moreIssues": "{message}  (另有 {count} 项)",
+        "resetTrafficRenewedSuccess": "流量已重置，有效期已续期 180 天"
       },
       "form": {
         "echSockopt": "ECH Sockopt",
@@ -895,7 +895,8 @@
       "clearAllFilters": "清除全部",
       "filters": {
         "nodes": "节点",
-        "localPanel": "本机（此面板）"
+        "localPanel": "本机（此面板）",
+        "expiredOverDays": "逾期超过 {{days}} 天"
       },
       "showingCount": "显示 {shown} / {total}",
       "sortOldest": "最旧优先",
@@ -2690,15 +2691,6 @@
         "badVlessRoute": "请输入 0 到 65535 之间的单个数字"
       },
       "dragToReorder": "拖动以重新排列 {name}"
-    },
-    "sponsors": {
-      "title": "赞助商",
-      "intro": "支持 3X-UI 开发的公司。赞助链接将在新标签页中打开。",
-      "become": "成为赞助商",
-      "tag": "赞助",
-      "visit": "访问",
-      "yourBrand": "您的品牌展示位",
-      "yourBrandText": "让每天打开 3X-UI 的数千名服务器管理员看到您的公司。"
     }
   },
   "tgbot": {

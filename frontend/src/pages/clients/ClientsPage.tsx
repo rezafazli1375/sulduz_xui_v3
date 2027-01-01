@@ -95,7 +95,7 @@ const PromptModal = lazy(() => import('@/components/feedback/PromptModal'));
 import { ClientInboundChips, ClientRowActions } from './RowCells';
 import ClientColumnPicker from './ClientColumnPicker';
 import { clientColumnOptions, hideClientColumns, useHiddenClientColumns } from './columnVisibility';
-import { emptyFilters, activeFilterCount } from './filters';
+import { emptyFilters, activeFilterCount, resolveExpiryTo } from './filters';
 import type { ClientFilters } from './filters';
 import './ClientsPage.css';
 
@@ -236,6 +236,12 @@ function readFilterState(): PersistedFilterState {
         inboundIds: Array.isArray(fromRaw.inboundIds) ? fromRaw.inboundIds : [],
         nodeIds: Array.isArray(fromRaw.nodeIds) ? fromRaw.nodeIds : [],
         groups: Array.isArray(fromRaw.groups) ? fromRaw.groups : [],
+        // Day count, not a timestamp: a stale or hand-edited value must not
+        // turn into a bogus boundary.
+        expiredOverDays:
+          typeof fromRaw.expiredOverDays === 'number' && fromRaw.expiredOverDays > 0
+            ? fromRaw.expiredOverDays
+            : undefined,
       },
       sort: typeof raw.sort === 'string' ? raw.sort : '',
       pageSize: typeof raw.pageSize === 'number' && raw.pageSize > 0 ? raw.pageSize : null,
@@ -529,7 +535,7 @@ export default function ClientsPage() {
       protocol: filters.protocols.join(','),
       inbound: effectiveInboundCsv,
       expiryFrom: filters.expiryFrom,
-      expiryTo: filters.expiryTo,
+      expiryTo: resolveExpiryTo(filters),
       usageFrom: gbToBytes(filters.usageFromGB),
       usageTo: gbToBytes(filters.usageToGB),
       autoRenew: filters.autoRenew || undefined,
@@ -756,7 +762,9 @@ export default function ClientsPage() {
         cancelText: t('cancel'),
         onOk: async () => {
           const msg = await resetTraffic(row);
-          if (msg?.success) messageApi.success(t('pages.clients.toasts.trafficReset'));
+          // The panel says whether the deadline moved with the counters, so
+          // prefer its message over the generic one.
+          if (msg?.success) messageApi.success(msg?.msg || t('pages.clients.toasts.trafficReset'));
         },
       });
     },
@@ -1701,6 +1709,17 @@ export default function ClientsPage() {
                               {filters.expiryTo
                                 ? IntlUtil.formatDate(filters.expiryTo, datepicker)
                                 : '…'}
+                            </Tag>
+                          )}
+                          {filters.expiredOverDays && (
+                            <Tag
+                              closable
+                              color="purple"
+                              onClose={() => clearOneFilter('expiredOverDays')}
+                            >
+                              {t('pages.clients.filters.expiredOverDays', {
+                                days: filters.expiredOverDays,
+                              })}
                             </Tag>
                           )}
                           {(filters.usageFromGB || filters.usageToGB) && (

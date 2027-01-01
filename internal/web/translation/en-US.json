@@ -123,7 +123,6 @@
     "outbounds": "Outbounds",
     "apiDocs": "API Docs",
     "donate": "Donate",
-    "sponsors": "Sponsors",
     "docs": "Documentation",
     "openMenu": "Open menu",
     "pinSidebar": "Pin sidebar",
@@ -388,7 +387,7 @@
       "exportAllLinksFileName": "All-Inbounds",
       "exportAllSubsFileName": "All-Inbounds-Subs",
       "inboundJsonTitle": "Inbound JSON",
-      "resetTrafficContent": "Are you sure you want to reset traffic?",
+      "resetTrafficContent": "Are you sure you want to reset traffic? The expiry is renewed by 180 days as well.",
       "copyLink": "Copy URL",
       "address": "Address",
       "network": "Network",
@@ -492,7 +491,8 @@
         "invalidClientField": "Client {client}: {field} — {reason}",
         "invalidField": "{field} — {reason}",
         "invalidCertificate": "TLS certificate {index}: {reason}",
-        "moreIssues": "{message}  (+{count} more)"
+        "moreIssues": "{message}  (+{count} more)",
+        "resetTrafficRenewedSuccess": "Traffic reset and expiry renewed for 180 days"
       },
       "form": {
         "autoFill": "Auto Fill",
@@ -895,7 +895,8 @@
       "clearAllFilters": "Clear all",
       "filters": {
         "nodes": "Nodes",
-        "localPanel": "Local (this panel)"
+        "localPanel": "Local (this panel)",
+        "expiredOverDays": "Expired more than {{days}} days ago"
       },
       "showingCount": "Showing {shown} of {total}",
       "sortOldest": "Oldest first",
@@ -2690,15 +2691,6 @@
       "routingScript": "Routing Script",
       "routingScriptDesc": "Path to a .lua file defining HandleRoute, absolute or relative to the Xray bin folder. The script then picks every route and Xray ignores all routing rules, the panel's api rule included: send the api inbound to the api outbound or traffic stats and live client changes stop. Xray will not start if the file is missing or invalid.",
       "routingScriptActive": "A routing script is set under {section}, so Xray ignores these rules."
-    },
-    "sponsors": {
-      "title": "Sponsors",
-      "intro": "Companies that support 3X-UI development. Sponsored links open in a new tab.",
-      "become": "Become a sponsor",
-      "tag": "Sponsor",
-      "visit": "Visit",
-      "yourBrand": "Your brand here",
-      "yourBrandText": "Put your company in front of thousands of server admins who open 3X-UI every day."
     }
   },
   "tgbot": {

@@ -122,7 +122,6 @@
     "outbounds": "Исходящие",
     "apiDocs": "Документация API",
     "donate": "Поддержать",
-    "sponsors": "Спонсоры",
     "hosts": "Хосты",
     "docs": "Документация",
     "openMenu": "Открыть меню",
@@ -388,7 +387,7 @@
       "exportAllLinksFileName": "Все-входящие",
       "exportAllSubsFileName": "Все-входящие-Subs",
       "inboundJsonTitle": "JSON входящего",
-      "resetTrafficContent": "Вы уверены, что хотите сбросить трафик?",
+      "resetTrafficContent": "Вы уверены, что хотите сбросить трафик? Срок действия также продлевается на 180 дней.",
       "copyLink": "Копировать ссылку",
       "address": "Адрес",
       "network": "Сеть",
@@ -492,7 +491,8 @@
         "invalidClientField": "Клиент {client}: поле {field} — {reason}",
         "invalidField": "{field} — {reason}",
         "invalidCertificate": "Сертификат TLS {index}: {reason}",
-        "moreIssues": "{message}  (+{count} ещё)"
+        "moreIssues": "{message}  (+{count} ещё)",
+        "resetTrafficRenewedSuccess": "Трафик сброшен, срок действия продлён на 180 дней"
       },
       "form": {
         "autoFill": "Автозаполнение",
@@ -895,7 +895,8 @@
       "clearAllFilters": "Очистить все",
       "filters": {
         "nodes": "Узлы",
-        "localPanel": "Локально (эта панель)"
+        "localPanel": "Локально (эта панель)",
+        "expiredOverDays": "Истёк более {{days}} дней назад"
       },
       "showingCount": "Показано {shown} из {total}",
       "sortOldest": "Сначала старые",
@@ -2690,15 +2691,6 @@
         "badVlessRoute": "Введите одно число от 0 до 65535"
       },
       "dragToReorder": "Перетащите, чтобы изменить порядок {name}"
-    },
-    "sponsors": {
-      "title": "Спонсоры",
-      "intro": "Компании, поддерживающие разработку 3X-UI. Спонсорские ссылки открываются в новой вкладке.",
-      "become": "Стать спонсором",
-      "tag": "Спонсор",
-      "visit": "Перейти",
-      "yourBrand": "Здесь может быть ваш бренд",
-      "yourBrandText": "Покажите свою компанию тысячам администраторов серверов, которые каждый день открывают 3X-UI."
     }
   },
   "tgbot": {

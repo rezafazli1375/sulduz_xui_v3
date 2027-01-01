@@ -241,7 +241,7 @@ export const sections: readonly Section[] = [
         method: 'GET',
         path: '/sponsors',
         summary:
-          'Public. Active paid sponsor placements read from the project sponsors.json (cached for 1h); entries outside their from/until window are dropped. Logos are proxied by the panel at /sponsors/logo/{name}. Used by the login page and panel sponsor slots.',
+          'Public. Active paid sponsor placements read from the project sponsors.json (cached for 1h); entries outside their from/until window are dropped. Logos are proxied by the panel at /sponsors/logo/{name}. Kept for API compatibility only — since 3.12.5 the panel renders no sponsor slots and never calls this endpoint.',
         responseSchema: 'SponsorList',
       },
       {
@@ -1801,9 +1801,9 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/clients/bulkResetTraffic',
         summary:
-          'Zero up/down counters for many clients in one call. Loops the single-reset path so each client its quota had disabled is re-enabled across its attached inbounds and pushed to Xray/remote nodes; a client disabled by hand stays disabled. Returns the count of successfully reset clients.',
+          'Zero up/down counters for many clients in one call. Loops the single-reset path so each client its quota had disabled is re-enabled across its attached inbounds and pushed to Xray/remote nodes; a client disabled by hand stays disabled. Since 3.12.5 every reset client is also renewed to 180 days from now, so "renewed" can be lower than "affected" when a client has unlimited or delayed-start expiry.',
         body: '{\n  "emails": ["alice", "bob"]\n}',
-        response: '{\n  "success": true,\n  "obj": {\n    "affected": 2\n  }\n}',
+        response: '{\n  "success": true,\n  "obj": {\n    "affected": 2,\n    "renewed": 1,\n    "renewDays": 180\n  }\n}',
       },
       {
         method: 'GET',
@@ -1866,7 +1866,7 @@ export const sections: readonly Section[] = [
         method: 'POST',
         path: '/panel/api/clients/resetTraffic/:email',
         summary:
-          'Zero out a single client’s up/down counters. Re-enables a client its quota had disabled across every attached inbound and pushes the change to Xray (or the remote node) so depleted users can connect again immediately; a client disabled by hand stays disabled.',
+          'Zero out a single client’s up/down counters. Re-enables a client its quota had disabled across every attached inbound and pushes the change to Xray (or the remote node) so depleted users can connect again immediately; a client disabled by hand stays disabled. Since 3.12.5 the deadline moves with the counters: the client is renewed to 180 days from now (expiry_time = now + 180d). Unlimited (0) and delayed-start (negative) clients keep their expiry semantics and are left untouched; the response message tells you whether the deadline actually moved.',
         params: [{ name: 'email', in: 'path', type: 'string', desc: 'Client email.' }],
       },
       {

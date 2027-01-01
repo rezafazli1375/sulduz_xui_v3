@@ -336,11 +336,31 @@ var bulkFlowAllowed = map[string]struct{}{
 // limit an unlimited client. addDays and addBytes may be negative.
 // flow sets the XTLS flow, limitHwid the max registered devices (0 = unlimited)
 // and adTag the MTProto sponsor channel; "none" clears flow or adTag.
-//
-// Like BulkDelete, the work is grouped by inbound so each inbound's
-// settings JSON is parsed and written exactly once regardless of how
-// many target emails it contains.
 func (s *ClientService) BulkAdjust(inboundSvc *InboundService, emails []string, addDays int, addBytes int64, flow string, limitHwid *int, adTag string) (BulkAdjustResult, bool, error) {
+	return s.bulkAdjust(inboundSvc, emails, addDays, addBytes, 0, flow, limitHwid, adTag)
+}
+
+// BulkRenewTo moves every listed client to an absolute expiry of now+days,
+// leaving the quota untouched. Unlike BulkAdjust the shift does not depend on
+// where the deadline sits today, so a client that expired months ago and one
+// with a week left both land on the same date.
+//
+// Two kinds of client are reported as skipped instead: an unlimited one
+// (expiry 0) must not be turned into a limited client, and a delayed-start one
+// (negative expiry, counted from first use) must keep that semantics.
+func (s *ClientService) BulkRenewTo(inboundSvc *InboundService, emails []string, days int) (BulkAdjustResult, bool, error) {
+	if days <= 0 {
+		return BulkAdjustResult{}, false, common.NewError("renewal days must be positive")
+	}
+	return s.bulkAdjust(inboundSvc, emails, 0, 0, days, "", nil, "")
+}
+
+// bulkAdjust is the shared engine behind BulkAdjust (relative shifts) and
+// BulkRenewTo (absolute deadline). absoluteDays, when non-zero, replaces the
+// relative addDays branch. Like BulkDelete, the work is grouped by inbound so
+// each inbound's settings JSON is parsed and written exactly once no matter how
+// many target emails it contains.
+func (s *ClientService) bulkAdjust(inboundSvc *InboundService, emails []string, addDays int, addBytes int64, absoluteDays int, flow string, limitHwid *int, adTag string) (BulkAdjustResult, bool, error) {
 	result := BulkAdjustResult{}
 	if len(emails) == 0 {
 		return result, false, nil
@@ -360,11 +380,14 @@ func (s *ClientService) BulkAdjust(inboundSvc *InboundService, emails []string, 
 	adjustFlow := flow != ""
 	adjustHwid := limitHwid != nil
 	adjustAdTag := adTag != ""
-	if addDays == 0 && addBytes == 0 && !adjustFlow && !adjustHwid && !adjustAdTag {
+	if addDays == 0 && addBytes == 0 && absoluteDays == 0 && !adjustFlow && !adjustHwid && !adjustAdTag {
 		return result, false, common.NewError("no adjustment specified")
 	}
 
 	addExpiryMs := int64(addDays) * 24 * 60 * 60 * 1000
+	// One timestamp for the whole batch so every renewed client lands on the same
+	// deadline instead of drifting by a few milliseconds per inbound.
+	renewToMs := time.Now().UnixMilli() + int64(absoluteDays)*24*60*60*1000
 
 	cleanEmails := trimmedUniqueEmails(emails)
 	if len(cleanEmails) == 0 {
@@ -389,7 +412,21 @@ func (s *ClientService) BulkAdjust(inboundSvc *InboundService, emails []string, 
 	plan := map[string]*bulkAdjustEntry{}
 	for email, rec := range recordsByEmail {
 		entry := &bulkAdjustEntry{record: rec}
-		if addDays != 0 {
+		if absoluteDays != 0 {
+			switch {
+			case rec.ExpiryTime == 0:
+				if _, exists := skippedReasons[email]; !exists {
+					skippedReasons[email] = "unlimited expiry"
+				}
+			case rec.ExpiryTime < 0:
+				if _, exists := skippedReasons[email]; !exists {
+					skippedReasons[email] = "delayed start"
+				}
+			default:
+				entry.applyExpiry = true
+				entry.newExpiry = renewToMs
+			}
+		} else if addDays != 0 {
 			switch {
 			case rec.ExpiryTime == 0:
 				if _, exists := skippedReasons[email]; !exists {

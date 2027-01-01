@@ -122,7 +122,6 @@
     "outbounds": "Вихідні",
     "apiDocs": "Документація API",
     "donate": "Підтримати",
-    "sponsors": "Спонсори",
     "hosts": "Хости",
     "docs": "Документація",
     "openMenu": "Відкрити меню",
@@ -388,7 +387,7 @@
       "exportAllLinksFileName": "Усі-вхідні",
       "exportAllSubsFileName": "Усі-вхідні-Subs",
       "inboundJsonTitle": "JSON вхідного",
-      "resetTrafficContent": "Ви впевнені, що хочете скинути трафік?",
+      "resetTrafficContent": "Ви впевнені, що хочете скинути трафік? Термін дії також продовжується на 180 днів.",
       "copyLink": "Копіювати URL",
       "address": "Адреса",
       "network": "Мережа",
@@ -491,7 +490,8 @@
         "invalidClientField": "Клієнт {client}: поле {field} — {reason}",
         "invalidField": "{field} — {reason}",
         "invalidCertificate": "Сертифікат TLS {index}: {reason}",
-        "moreIssues": "{message}  (+{count} ще)"
+        "moreIssues": "{message}  (+{count} ще)",
+        "resetTrafficRenewedSuccess": "Трафік скинуто, термін дії продовжено на 180 днів"
       },
       "form": {
         "moveUp": "Вгору",
@@ -895,7 +895,8 @@
       "clearAllFilters": "Очистити все",
       "filters": {
         "nodes": "Вузли",
-        "localPanel": "Локально (ця панель)"
+        "localPanel": "Локально (ця панель)",
+        "expiredOverDays": "Термін минув понад {{days}} днів тому"
       },
       "showingCount": "Показано {shown} з {total}",
       "sortOldest": "Спочатку старі",
@@ -2690,15 +2691,6 @@
         "badVlessRoute": "Введіть одне число від 0 до 65535"
       },
       "dragToReorder": "Перетягніть, щоб змінити порядок {name}"
-    },
-    "sponsors": {
-      "title": "Спонсори",
-      "intro": "Компанії, що підтримують розробку 3X-UI. Спонсорські посилання відкриваються в новій вкладці.",
-      "become": "Стати спонсором",
-      "tag": "Спонсор",
-      "visit": "Перейти",
-      "yourBrand": "Тут може бути ваш бренд",
-      "yourBrandText": "Покажіть свою компанію тисячам адміністраторів серверів, які щодня відкривають 3X-UI."
     }
   },
   "tgbot": {

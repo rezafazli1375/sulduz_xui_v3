@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/mhsanaei/3x-ui/v3/internal/database/model"
+	"github.com/mhsanaei/3x-ui/v3/internal/logger"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/entity"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/service"
 	"github.com/mhsanaei/3x-ui/v3/internal/web/websocket"
@@ -632,6 +633,30 @@ func (a *ClientController) delOrphans(c *gin.Context) {
 	notifyClientsChanged()
 }
 
+// resetTrafficRenewDays is how far a manual traffic reset pushes a client's
+// expiry. The panel sells fixed-length packages, so an operator who zeroes the
+// counters to start a new period expects the deadline to move with them; a
+// client reset while already expired would otherwise stay unreachable.
+// Automatic (scheduled) resets do not go through these handlers, so they never
+// extend anybody.
+const resetTrafficRenewDays = 180
+
+// renewAfterTrafficReset applies the reset-time renewal to the given emails and
+// reports how many clients actually moved. A failure here is only a warning:
+// the traffic counters are already zeroed and the caller must still see the
+// reset as successful.
+func (a *ClientController) renewAfterTrafficReset(emails []string) (int, bool) {
+	if len(emails) == 0 {
+		return 0, false
+	}
+	res, needRestart, err := a.clientService.BulkRenewTo(&a.inboundService, emails, resetTrafficRenewDays)
+	if err != nil {
+		logger.Warning("Traffic reset renewal failed for", len(emails), "client(s):", err)
+		return 0, needRestart
+	}
+	return res.Adjusted, needRestart
+}
+
 func (a *ClientController) resetTrafficByEmail(c *gin.Context) {
 	email := c.Param("email")
 	needRestart, err := a.clientService.ResetTrafficByEmail(&a.inboundService, email)
@@ -639,8 +664,13 @@ func (a *ClientController) resetTrafficByEmail(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
-	jsonMsg(c, I18nWeb(c, "pages.inbounds.toasts.resetInboundClientTrafficSuccess"), nil)
-	if needRestart {
+	msg := I18nWeb(c, "pages.inbounds.toasts.resetInboundClientTrafficSuccess")
+	renewed, renewRestart := a.renewAfterTrafficReset([]string{email})
+	if renewed > 0 {
+		msg = I18nWeb(c, "pages.inbounds.toasts.resetTrafficRenewedSuccess")
+	}
+	jsonMsg(c, msg, nil)
+	if needRestart || renewRestart {
 		a.xrayService.SetToNeedRestart()
 	}
 	notifyClientsChanged()
@@ -844,7 +874,8 @@ func (a *ClientController) bulkResetTraffic(c *gin.Context) {
 		jsonMsg(c, I18nWeb(c, "somethingWentWrong"), err)
 		return
 	}
-	jsonObj(c, gin.H{"affected": affected}, nil)
+	renewed, _ := a.renewAfterTrafficReset(req.Emails)
+	jsonObj(c, gin.H{"affected": affected, "renewed": renewed, "renewDays": resetTrafficRenewDays}, nil)
 	a.xrayService.SetToNeedRestart()
 	notifyClientsChanged()
 }
