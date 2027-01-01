@@ -896,7 +896,7 @@
       "filters": {
         "nodes": "النودز",
         "localPanel": "محلي (هذه اللوحة)",
-        "expiredOverDays": "انتهت قبل أكثر من {{days}} يوم"
+        "expiredOverDays": "انتهت قبل أكثر من 15 يوم"
       },
       "showingCount": "عرض {shown} من {total}",
       "sortOldest": "الأقدم أولاً",

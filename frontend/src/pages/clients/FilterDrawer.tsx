@@ -21,7 +21,7 @@ import { selectTagRender } from '@/components/form';
 import type { InboundOption } from '@/hooks/useClients';
 import type { NodeRecord } from '@/schemas/node';
 import { formatInboundLabel } from '@/lib/inbounds/label';
-import { emptyFilters, EXPIRED_OVER_DAYS, type ClientFilters } from './filters';
+import { emptyFilters, EXPIRED_BUCKET, type ClientFilters } from './filters';
 
 interface FilterDrawerProps {
   open: boolean;
@@ -34,7 +34,17 @@ interface FilterDrawerProps {
   nodes: NodeRecord[];
 }
 
-const BUCKET_KEYS = ['active', 'expiring', 'depleted', 'deactive', 'online'] as const;
+// EXPIRED_BUCKET is last so the sweep reads as the cleanup option, after the
+// everyday statuses. It is a client-side bucket: the query strips it from the
+// API `filter` parameter and turns it into an expiry upper bound instead.
+const BUCKET_KEYS = [
+  'active',
+  'expiring',
+  'depleted',
+  'deactive',
+  'online',
+  EXPIRED_BUCKET,
+] as const;
 
 export default function FilterDrawer({
   open,
@@ -187,17 +197,6 @@ export default function FilterDrawer({
             style={{ width: '100%' }}
             allowEmpty={[true, true]}
           />
-          {/* Preset for the cleanup sweep: the day count is stored, not a date, so
-              a saved filter still means "15 days ago" the next time it is opened. */}
-          <Checkbox
-            checked={!!filters.expiredOverDays}
-            onChange={(e) =>
-              patch('expiredOverDays', e.target.value ? EXPIRED_OVER_DAYS : undefined)
-            }
-            style={{ marginTop: 8 }}
-          >
-            {t('pages.clients.filters.expiredOverDays', { days: EXPIRED_OVER_DAYS })}
-          </Checkbox>
         </Form.Item>
 
         <Form.Item label={`${t('pages.clients.traffic')} (GB)`} htmlFor={`${uid}-usage-from`}>
@@ -285,6 +284,8 @@ function bucketLabel(key: string, t: (k: string) => string): string {
       return t('disabled');
     case 'online':
       return t('online');
+    case EXPIRED_BUCKET:
+      return t('pages.clients.filters.expiredOverDays');
     default:
       return key;
   }

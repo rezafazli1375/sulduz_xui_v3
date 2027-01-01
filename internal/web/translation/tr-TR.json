@@ -896,7 +896,7 @@
       "filters": {
         "nodes": "Düğümler",
         "localPanel": "Yerel (bu panel)",
-        "expiredOverDays": "{{days}} günden fazla süre önce sona erdi"
+        "expiredOverDays": "15 günden fazla süre önce sona erdi"
       },
       "showingCount": "{total} içinden {shown} gösteriliyor",
       "sortOldest": "Önce En Eski",

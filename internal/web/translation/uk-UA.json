@@ -896,7 +896,7 @@
       "filters": {
         "nodes": "Вузли",
         "localPanel": "Локально (ця панель)",
-        "expiredOverDays": "Термін минув понад {{days}} днів тому"
+        "expiredOverDays": "Термін минув понад 15 днів тому"
       },
       "showingCount": "Показано {shown} з {total}",
       "sortOldest": "Спочатку старі",

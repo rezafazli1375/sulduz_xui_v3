@@ -896,7 +896,7 @@
       "filters": {
         "nodes": "Nút",
         "localPanel": "Cục bộ (bảng này)",
-        "expiredOverDays": "Hết hạn hơn {{days}} ngày trước"
+        "expiredOverDays": "Hết hạn hơn 15 ngày trước"
       },
       "showingCount": "Hiển thị {shown} trên {total}",
       "sortOldest": "Cũ nhất trước",

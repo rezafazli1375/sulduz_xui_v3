@@ -896,7 +896,7 @@
       "filters": {
         "nodes": "节点",
         "localPanel": "本机（此面板）",
-        "expiredOverDays": "逾期超过 {{days}} 天"
+        "expiredOverDays": "逾期超过 15 天"
       },
       "showingCount": "显示 {shown} / {total}",
       "sortOldest": "最旧优先",

@@ -896,7 +896,7 @@
       "filters": {
         "nodes": "ノード",
         "localPanel": "ローカル（このパネル）",
-        "expiredOverDays": "{{days}}日以上前に期限切れ"
+        "expiredOverDays": "15日以上前に期限切れ"
       },
       "showingCount": "{total} 件中 {shown} 件を表示",
       "sortOldest": "古い順",

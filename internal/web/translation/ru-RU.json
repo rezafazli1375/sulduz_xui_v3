@@ -896,7 +896,7 @@
       "filters": {
         "nodes": "Узлы",
         "localPanel": "Локально (эта панель)",
-        "expiredOverDays": "Истёк более {{days}} дней назад"
+        "expiredOverDays": "Истёк более 15 дней назад"
       },
       "showingCount": "Показано {shown} из {total}",
       "sortOldest": "Сначала старые",

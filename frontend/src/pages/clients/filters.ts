@@ -1,11 +1,16 @@
 import dayjs from 'dayjs';
 
-// One-click preset for the expired-customer cleanup: clients whose deadline is
+// Day count behind the expired-customer status option: clients whose deadline is
 // at least this many calendar days in the past. The paged endpoint already
 // filters on an expiry upper bound and keeps `expiry_time > 0`, so unlimited
-// (0) and delayed-start (negative) clients drop out on their own — the preset
+// (0) and delayed-start (negative) clients drop out on their own — the option
 // only has to turn the day count into that bound.
 export const EXPIRED_OVER_DAYS = 15;
+
+// Carried inside `buckets` so it is listed, counted, chipped and cleared exactly
+// like the other status choices. It never reaches the API: ClientsPage strips it
+// from the `filter` parameter (see apiBuckets) and resolves it onto expiryTo.
+export const EXPIRED_BUCKET = 'expiredOverDays';
 
 export interface ClientFilters {
   buckets: string[];
@@ -17,10 +22,6 @@ export interface ClientFilters {
   groups: string[];
   expiryFrom?: number;
   expiryTo?: number;
-  // Set to EXPIRED_OVER_DAYS by the filter drawer checkbox; resolved onto
-  // expiryTo at query time instead of being stored as a date, so the saved
-  // filter keeps meaning "15 days ago" tomorrow rather than a frozen date.
-  expiredOverDays?: number;
   usageFromGB?: number;
   usageToGB?: number;
   autoRenew: '' | 'on' | 'off';
@@ -47,14 +48,19 @@ export function expiredOverBoundaryMs(days: number): number {
   return dayjs().startOf('day').subtract(days, 'day').valueOf();
 }
 
-// The effective expiry upper bound: the preset and a hand-picked range both cap
-// the deadline, and combining them must not widen the result set.
+// Status buckets the panel API understands, i.e. everything except the local
+// expiry sweep, which has no server-side meaning.
+export function apiBuckets(f: ClientFilters): string[] {
+  return f.buckets.filter((b) => b !== EXPIRED_BUCKET);
+}
+
+// The effective expiry upper bound: the sweep and a hand-picked range both cap
+// the deadline, and combining them must not widen the result set. The boundary is
+// recomputed per query, so a saved filter still means "15 days ago" tomorrow.
 export function resolveExpiryTo(f: ClientFilters): number | undefined {
   const bounds: number[] = [];
   if (f.expiryTo && f.expiryTo > 0) bounds.push(f.expiryTo);
-  if (f.expiredOverDays && f.expiredOverDays > 0) {
-    bounds.push(expiredOverBoundaryMs(f.expiredOverDays));
-  }
+  if (f.buckets.includes(EXPIRED_BUCKET)) bounds.push(expiredOverBoundaryMs(EXPIRED_OVER_DAYS));
   return bounds.length ? Math.min(...bounds) : undefined;
 }
 
@@ -66,7 +72,6 @@ export function activeFilterCount(f: ClientFilters): number {
   if (f.nodeIds.length) n++;
   if (f.groups.length) n++;
   if (f.expiryFrom || f.expiryTo) n++;
-  if (f.expiredOverDays) n++;
   if (f.usageFromGB || f.usageToGB) n++;
   if (f.autoRenew) n++;
   if (f.hasTgId) n++;

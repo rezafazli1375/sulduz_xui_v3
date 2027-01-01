@@ -896,7 +896,7 @@
       "filters": {
         "nodes": "نودها",
         "localPanel": "محلی (همین پنل)",
-        "expiredOverDays": "بیش از {{days}} روز از انقضا گذشته"
+        "expiredOverDays": "بیش از ۱۵ روز از انقضا گذشته"
       },
       "showingCount": "نمایش {shown} از {total}",
       "sortOldest": "قدیمی‌ترین",

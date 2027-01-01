@@ -896,7 +896,7 @@
       "filters": {
         "nodes": "Servery",
         "localPanel": "Miestne (tento panel)",
-        "expiredOverDays": "Vypršané pred viac ako {{days}} dňami"
+        "expiredOverDays": "Vypršané pred viac ako 15 dňami"
       },
       "showingCount": "Zobrazené: {shown} z {total}",
       "sortOldest": "Od najstarších",

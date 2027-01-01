@@ -896,7 +896,7 @@
       "filters": {
         "nodes": "Nodes",
         "localPanel": "Local (this panel)",
-        "expiredOverDays": "Expired more than {{days}} days ago"
+        "expiredOverDays": "Expired more than 15 days ago"
       },
       "showingCount": "Showing {shown} of {total}",
       "sortOldest": "Oldest first",

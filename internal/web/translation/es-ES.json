@@ -896,7 +896,7 @@
       "filters": {
         "nodes": "Nodos",
         "localPanel": "Local (este panel)",
-        "expiredOverDays": "Caducado hace más de {{days}} días"
+        "expiredOverDays": "Caducado hace más de 15 días"
       },
       "showingCount": "Mostrando {shown} de {total}",
       "sortOldest": "Más antiguos",

@@ -896,7 +896,7 @@
       "filters": {
         "nodes": "Node",
         "localPanel": "Lokal (panel ini)",
-        "expiredOverDays": "Kedaluwarsa lebih dari {{days}} hari lalu"
+        "expiredOverDays": "Kedaluwarsa lebih dari 15 hari lalu"
       },
       "showingCount": "Menampilkan {shown} dari {total}",
       "sortOldest": "Terlama dulu",

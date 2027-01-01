@@ -95,7 +95,13 @@ const PromptModal = lazy(() => import('@/components/feedback/PromptModal'));
 import { ClientInboundChips, ClientRowActions } from './RowCells';
 import ClientColumnPicker from './ClientColumnPicker';
 import { clientColumnOptions, hideClientColumns, useHiddenClientColumns } from './columnVisibility';
-import { emptyFilters, activeFilterCount, resolveExpiryTo } from './filters';
+import {
+  emptyFilters,
+  activeFilterCount,
+  apiBuckets,
+  EXPIRED_BUCKET,
+  resolveExpiryTo,
+} from './filters';
 import type { ClientFilters } from './filters';
 import './ClientsPage.css';
 
@@ -226,22 +232,25 @@ function readFilterState(): PersistedFilterState {
   try {
     const raw = JSON.parse(localStorage.getItem(FILTER_STATE_KEY) || '{}');
     const fromRaw = (raw.filters ?? {}) as Partial<ClientFilters>;
+    const buckets = Array.isArray(fromRaw.buckets) ? [...fromRaw.buckets] : [];
+    // The first cut of this release stored the sweep as a day count beside the date
+    // range. Move that intent into the status list so a remembered filter still shows
+    // its checkbox and chip instead of querying silently.
+    const legacy = fromRaw as { expiredOverDays?: unknown };
+    if (typeof legacy.expiredOverDays === 'number' && legacy.expiredOverDays > 0) {
+      delete legacy.expiredOverDays;
+      if (!buckets.includes(EXPIRED_BUCKET)) buckets.push(EXPIRED_BUCKET);
+    }
     return {
       searchKey: typeof raw.searchKey === 'string' ? raw.searchKey : '',
       filters: {
         ...emptyFilters(),
         ...fromRaw,
-        buckets: Array.isArray(fromRaw.buckets) ? fromRaw.buckets : [],
+        buckets,
         protocols: Array.isArray(fromRaw.protocols) ? fromRaw.protocols : [],
         inboundIds: Array.isArray(fromRaw.inboundIds) ? fromRaw.inboundIds : [],
         nodeIds: Array.isArray(fromRaw.nodeIds) ? fromRaw.nodeIds : [],
         groups: Array.isArray(fromRaw.groups) ? fromRaw.groups : [],
-        // Day count, not a timestamp: a stale or hand-edited value must not
-        // turn into a bogus boundary.
-        expiredOverDays:
-          typeof fromRaw.expiredOverDays === 'number' && fromRaw.expiredOverDays > 0
-            ? fromRaw.expiredOverDays
-            : undefined,
       },
       sort: typeof raw.sort === 'string' ? raw.sort : '',
       pageSize: typeof raw.pageSize === 'number' && raw.pageSize > 0 ? raw.pageSize : null,
@@ -531,7 +540,7 @@ export default function ClientsPage() {
       page: currentPage,
       pageSize: tablePageSize,
       search: debouncedSearch,
-      filter: filters.buckets.join(','),
+      filter: apiBuckets(filters).join(','),
       protocol: filters.protocols.join(','),
       inbound: effectiveInboundCsv,
       expiryFrom: filters.expiryFrom,
@@ -1711,17 +1720,6 @@ export default function ClientsPage() {
                                 : '…'}
                             </Tag>
                           )}
-                          {filters.expiredOverDays && (
-                            <Tag
-                              closable
-                              color="purple"
-                              onClose={() => clearOneFilter('expiredOverDays')}
-                            >
-                              {t('pages.clients.filters.expiredOverDays', {
-                                days: filters.expiredOverDays,
-                              })}
-                            </Tag>
-                          )}
                           {(filters.usageFromGB || filters.usageToGB) && (
                             <Tag
                               closable
@@ -2138,6 +2136,8 @@ function bucketChipLabel(b: string, t: (k: string) => string): string {
       return t('disabled');
     case 'online':
       return t('online');
+    case EXPIRED_BUCKET:
+      return t('pages.clients.filters.expiredOverDays');
     default:
       return b;
   }
